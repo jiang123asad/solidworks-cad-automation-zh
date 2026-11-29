@@ -1,8 +1,8 @@
 ---
 name: solidworks-cad-automation
-description: 在 Windows 上通过本机 SolidWorks COM 和必要的 GUI 操作 CAD；提供零件改型、检查与导出脚本，以及配合、工程图和基础静力仿真的实测调用指导。用于操作 SolidWorks 或 SLDPRT、SLDASM、SLDDRW；不用于无 SolidWorks 环境的通用转换。
+description: 在 Windows 上通过本机 SolidWorks COM 和必要的 GUI 操作 CAD。用于按 PDF 或图片工程图读尺寸、复建并回读矩形通孔板，零件检查、改型和导出、A3 出图、装配引用与干涉检查、齿轮及外花键样件，以及基础装配与静力参考流程。
 metadata:
-  version: "1.4.1"
+  version: "1.9.2"
 ---
 
 # 中文 SolidWorks 助手
@@ -24,15 +24,21 @@ metadata:
 | 两版零件目录初筛 | `compare_versions.py`；结果为指标差异，不能证明几何完全相同 |
 | 跨版本或跨 CAD 交付 | [能力与兼容性](references/capability-matrix.md)，再用 `export_neutral.py` |
 | 阵列、镜像、独立拔模、加厚、筋、孔向导 | [已验证调用要点](references/extended-api-recipes.md)；`extended_selftest.py --out 新目录` 创建验证样件 |
-| API 失败、GUI 操作 | 先读 [API 排错](references/api-pitfalls.md)，需要 GUI 时读 [GUI 协同](references/gui-and-tooling.md) |
+| API 失败、GUI 操作 | 先读 [API 排错](references/api-pitfalls.md)，需要键鼠、窗口不可见，或双击仅在 SW 已开启时有效，先读 [GUI 协同](references/gui-and-tooling.md) |
 | 实体螺纹 | [螺纹建模与出图](references/threads.md) |
+| 外斜齿轮、直齿锥齿轮实体 | `齿轮` 命令；先读 [齿轮样件](references/gears.md)，区分法向/大端模数、旋向及齿宽。仅限单件示例，不由 Gear Mate 代替 |
+| 沿轴传扭的外渐开线花键 | `花键` 命令；先读 [花键轴样件](references/splines.md)，区分外花键、内花键和标准配合。仅生成带两端轴颈的外直齿示例 |
+| 矩形板、安装板或垫板的圆形通孔 | `板件` 命令；先读 [通孔板](references/plates.md)，以板左下角为原点填写 XY 和孔径 |
+| 按 PDF、图片或工程图复建零件 | 先读 [图纸到模型](references/drawing-intake.md)，逐项记录来源、尺寸与缺项；规则矩形圆通孔板用 `图纸建模 --plan` 预检后执行，其他零件按图纸选择专项 API 或 GUI |
+| 本工具生成的规则板件出图 | `板件出图`；选本机空白 A3 第一角模板，输出关联尺寸工程图及 PDF；见 [通孔板工程图](references/plate-drawing.md) |
+| 已有装配的引用、配合错误和干涉 | `装配检查` 只读处理活动配置；见 [装配检查与配合](references/assembly-mates.md) |
 | 装配配合、皮带、爆炸视图 | [装配专项](references/assembly-mates.md)；区分配合创建与运动行为验证 |
 | 工程图视图、BOM/气泡、孔表、尺寸与公差/焊接符号 | [工程图与标注](references/drawings-annotations.md)；按尺寸策略和实际 PDF 验收，零件几何脚本不直接适用 |
 | 基础结构静力仿真、附加模块 | [基础仿真](references/simulation.md)；先确认模块可用，再核对材料/载荷/单位与解析量级 |
 
 ## 统一入口与扩展后端
 
-统一入口支持 inspect/render/export/chamfer/cone/compare 及对应中文别名，一次处理一个模型。倒角和锥面明确填写尺寸，输出目录必须全新。它使用参数列表启动子进程、记录输入指纹与结果；运行期间不要并行人工编辑。失败或中断先读日志核对 SW，不自动重做写操作，恢复见 [执行与恢复](references/execution-and-recovery.md)。
+统一入口见 [中文使用指南](中文使用指南.md)，一次处理一个模型。新建与改型明确填写关键尺寸，输出目录必须全新。它使用参数列表启动子进程、记录输入指纹与结果；运行期间不要并行人工编辑。失败或中断先读日志核对 SW，不自动重做写操作，恢复见 [执行与恢复](references/execution-and-recovery.md)。
 
 需要结构化工程图时，可由用户显式配置固定提交的 wzyn 后端，见 [后端接入](references/backend-integration.md)。当前适配已在 SW2026 SP1.1 打通基础三视图/保存重开/PDF；样例尺寸不完整，不能作为生产验收；不自动安装或换后端。工程图可审视结果仍标“需要人工检查”；不能宣称外部项目所有工具均已集成。普通任务不安装依赖，只有明确调用安装环境命令才创建本包 .venv 并联网安装基础包。
 
@@ -83,8 +89,12 @@ with swlib.owned_doc(sw, r"D:\cad\part.SLDPRT") as raw:
 
 ## 证据与交付
 
+如果由本任务启动了独立的自动化实例，记录其进程 ID。任务结束后按 [后台实例排查](references/gui-and-tooling.md#关闭窗口后双击模型没反应) 检查是否残留；只有明确属于本任务且已关闭全部文档的实例才能正常退出。若用户要看成品，在其桌面的可见实例打开准确的输出文件，并核对图形区与特征树。
+
 1.3.0 增加本机 SW2026 SP1.1 的螺纹、21 个配合用例、爆炸、工程图标注及基础静力实测记录，详见 [实测范围](references/runtime-validation.md)。孔表 PDF 与皮带联动为部分通过；机械配合全行程和完整生产出图仍有未验证项。仿真求解/结果回读通过，后续云图显示调整触发 SW 崩溃，已停止该批。`extended_selftest.py` 仍提供前轮 11 项可重跑的高级样例；本轮专项提供调用参考，未包装为通用自动建模脚本。通过的是给定几何与参数，不能称为全部功能认证。插件注册表只说明注册状态，不能证明许可证或模块计算通过。
 
 交付实际输出路径、逐件成功/失败、关键前后指标、保存/回读结果和未完成验证。装配体中替换改型零件需额外检查引用、配置和配合；不能把单个零件副本当作已更新的完整装配。
 
-1.4.1 实机验证和范围见 [本轮实测](references/live-validation-1.4.1.md)。外部工程图解析以新输出目录中的结构化报告为准，不从混杂控制台日志截取 JSON。
+按图建模时，交付尺寸清单、SW 回读和原图对应关系。1.9.0 读一张样图复建了两孔板，复建模型也重新出图，详见 [1.9.0 实机记录](references/live-validation-1.9.0.md)。
+
+齿轮实机验证范围见 [齿轮样件](references/gears.md)，既有工作流见 [1.4.1 实测](references/live-validation-1.4.1.md)。外部工程图解析以新输出目录中的结构化报告为准，不从混杂控制台日志截取 JSON。

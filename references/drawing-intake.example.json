@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "source": {
+    "name": "plate.pdf",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "model": "rectangular_through_plate",
+  "units": {"value": "mm", "status": "confirmed", "page": 1, "location": "主视图右下方：单位 mm"},
+  "datum": {"value": "face_lower_left_x_right_y_up", "status": "confirmed", "page": 1, "location": "主视图左边和下边分别为横、纵尺寸起点；X 向右，Y 向上"},
+  "scope": {"value": 2, "status": "confirmed", "page": 1, "location": "核对三视图及旁注：定厚矩形板和两个圆通孔"},
+  "outline": {
+    "length": {"value": 120, "status": "confirmed", "page": 1, "location": "主视图顶部总长"},
+    "width": {"value": 80, "status": "confirmed", "page": 1, "location": "主视图右侧总高"},
+    "thickness": {"value": 12, "status": "confirmed", "page": 1, "location": "左侧投影视图下方厚度"}
+  },
+  "holes": [
+    {
+      "kind": {"value": "round_through", "status": "confirmed", "page": 1, "location": "右下旁注：所示圆孔均为通孔"},
+      "x": {"value": 25, "status": "confirmed", "page": 1, "location": "主视图下方：左边至左孔中心"},
+      "y": {"value": 25, "status": "confirmed", "page": 1, "location": "主视图右侧：下边至左孔中心"},
+      "diameter": {"value": 8, "status": "confirmed", "page": 1, "location": "指向左孔的直径标注 Ø8"}
+    },
+    {
+      "kind": {"value": "round_through", "status": "confirmed", "page": 1, "location": "右下旁注：所示圆孔均为通孔"},
+      "x": {"value": 90, "status": "confirmed", "page": 1, "location": "主视图下方：左边至右孔中心"},
+      "y": {"value": 52, "status": "confirmed", "page": 1, "location": "主视图右侧：下边至右孔中心"},
+      "diameter": {"value": 12, "status": "confirmed", "page": 1, "location": "指向右孔的直径标注 Ø12"}
+    }
+  ],
+  "blockers": [],
+  "review_notes": ["名义几何；样图标题栏未填材料，未见制造公差。加工前应补齐。"]
+}

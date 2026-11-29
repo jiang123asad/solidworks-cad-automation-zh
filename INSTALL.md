@@ -30,7 +30,7 @@ python -m venv .venv
 
 ```powershell
 $skillRoot = if ($env:CODEX_HOME) { Join-Path $env:CODEX_HOME 'skills' } else { Join-Path $env:USERPROFILE '.codex/skills' }
-Expand-Archive -LiteralPath '.\solidworks-cad-automation-zh-1.4.1.zip' -DestinationPath $skillRoot
+Expand-Archive -LiteralPath '.\solidworks-cad-automation-zh-1.9.2.zip' -DestinationPath $skillRoot
 ```
 
 ## 检查层级
@@ -39,6 +39,6 @@ Expand-Archive -LiteralPath '.\solidworks-cad-automation-zh-1.4.1.zip' -Destinat
 - `cad_assistant.py 诊断`：本机环境检查，不启动 SW；不证明附加模块许可。
 - `doctor.py --connect`：直接连接或启动 SW，仅诊断连接。
 - `api_selftest.py` / `extended_selftest.py --out 新空目录`：旧的真机测试，会创建/关闭自己的 CAD 文档，不能与助手并行运行。
-- `python -X utf8 -B -m unittest discover -s tests -p "test_*.py"`：40 项离线回归；旧测试需 pywin32/Pillow/numpy，不连接 SW。
+- `python -X utf8 -B -m unittest discover -s tests -p "test_*.py"`：59 项离线回归；旧测试需 pywin32/Pillow/numpy，不连接 SW。
 
 扩展后端是单独选装项，见 [backend-integration.md](references/backend-integration.md)；不需要外部后端即可使用本地零件工具。

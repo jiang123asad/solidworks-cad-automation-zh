@@ -13,6 +13,16 @@ import sys
 import tempfile
 import uuid
 
+from build_gear import add_options as add_gear_options, output_names as gear_outputs, spec_from as gear_spec
+from build_plate import add_options as add_plate_options, specification as plate_specification
+from drawing_intake import OUTPUTS as intake_outputs, read_intake
+from plate_drawing import expected as drawing_dimensions, read_spec as plate_drawing_spec
+from build_spline import (
+    add_options as add_spline_options, output_names as spline_outputs,
+    spec_from as spline_spec, summary as spline_summary,
+)
+from gear_profile import summary as gear_summary
+
 ROOT = Path(__file__).resolve().parents[1]
 PIN = '36bc337357723b9763759ff06e4a1afab990b823'
 STATUS = {'completed': '执行完成', 'review_required': '需要人工检查',
@@ -89,6 +99,7 @@ def build_plan(args):
     cwd = ROOT
     inputs, outputs = [], []
     external = False
+    geometry = None
     if action == 'drawing':
         cwd, python = backend_config(args.backend_config)
         spec_path = Path(args.spec).resolve(strict=True)
@@ -111,6 +122,69 @@ def build_plan(args):
         if action == 'doctor':
             command += [str(ROOT/'scripts/doctor.py')]
             limit = '仅检查本机环境，不连接或启动 SW，不验证附加模块许可证。'
+        elif action == 'gear':
+            out = empty_destination(args.out)
+            spec = gear_spec(args)
+            geometry = gear_summary(spec)
+            command += [str(ROOT/'scripts/build_gear.py'), spec.kind, '--out', str(out)]
+            for key in ('module', 'teeth', 'width', 'bore', 'pressure', 'helix', 'mate_teeth'):
+                command += ['--' + key.replace('_', '-'), str(getattr(spec, key))]
+            command += [flag for flag, enabled in (('--step', args.step), ('--preview', args.preview)) if enabled]
+            outputs = [out/name for name in gear_outputs(spec, args)]
+            limit = '新建单件几何演示模型；原生重开与齿形端面、齿宽、轴孔回读，不作为制造或啮合验收。'
+        elif action == 'spline':
+            out = empty_destination(args.out)
+            spec = spline_spec(args)
+            geometry = spline_summary(spec)
+            command += [str(ROOT/'scripts/build_spline.py'), '--out', str(out)]
+            for key, value in geometry['spec'].items():
+                command += ['--' + key, str(value)]
+            command += [flag for flag, enabled in (('--step', args.step), ('--preview', args.preview)) if enabled]
+            outputs = [out/name for name in spline_outputs(args)]
+            limit = '外渐开线花键轴演示；检查原生重开与齿数、齿径和轴颈；不作为标准或制造验收。'
+        elif action == 'plate':
+            out = empty_destination(args.out)
+            geometry = plate_specification(args)
+            command += [str(ROOT/'scripts/build_plate.py'), '--out', str(out)]
+            for key in ('length', 'width', 'thickness'):
+                command += ['--' + key, str(getattr(args, key))]
+            for hole in geometry['holes']:
+                command += ['--hole', ','.join(str(hole[key]) for key in ('x_mm','y_mm','diameter_mm'))]
+            outputs = [out/'plate.SLDPRT', out/'plate-report.json']
+            limit = '新建矩形板和圆形通孔，重开核对尺寸和孔位置；未生成工程图、公差或加工参数。'
+        elif action == 'drawing-intake':
+            out = empty_destination(args.out)
+            manifest = native_file(args.spec, ('.json',))
+            source = Path(args.source).expanduser().resolve(strict=True)
+            spec, receipt, sha = read_intake(manifest, source)
+            geometry = dict(nominal=spec, manifest=receipt, manifest_sha256=sha)
+            inputs = [manifest, source]
+            outputs = [out/name for name in intake_outputs]
+            command += [str(ROOT/'scripts/drawing_intake.py'), str(manifest), '--source', str(source),
+                        '--out', str(out), '--spec-sha256', sha]
+            limit = '从已复核清单新建矩形圆通孔板；核对重开的名义几何，图纸释读与制造要求仍需复核。'
+        elif action == 'plate-drawing':
+            out = empty_destination(args.out)
+            model = native_file(args.file)
+            report, template = (Path(v).expanduser().resolve(strict=True)
+                                for v in (args.plate_report, args.template))
+            if not report.is_file() or report.suffix.lower() != '.json':
+                raise ValueError('请选择通孔板的 plate-report.json')
+            if not template.is_file() or template.suffix.lower() != '.drwdot':
+                raise ValueError('请选择 A3 第一角投影 DRWDOT 模板')
+            geometry = drawing_dimensions(plate_drawing_spec(model, report))
+            command += [str(ROOT/'scripts/plate_drawing.py'), str(model), '--plate-report', str(report),
+                        '--template', str(template), '--out', str(out)]
+            inputs = [model, report, template]
+            outputs = [out/n for n in ('plate.SLDDRW','plate.pdf','plate-drawing-report.json')]
+            limit = 'A3 第一角通孔板出图，重开验证名义尺寸和引用；PDF 布局、标题栏、公差与材料需复核。'
+        elif action == 'assembly-check':
+            source = native_file(args.file, ('.sldasm',))
+            out = empty_destination(args.out)
+            inputs = [source]
+            outputs = [out/'assembly-check.json']
+            command += [str(ROOT/'scripts/assembly_check.py'), str(source), '--out', str(out)]
+            limit = '只读检查活动配置；有轻化或缺件时不把不完整干涉检查当通过。'
         elif action in ('inspect', 'render', 'export', 'chamfer', 'cone'):
             suffixes = ('.sldprt', '.sldasm') if action in ('render', 'export') else ('.sldprt',)
             source = native_file(args.file, suffixes)
@@ -164,7 +238,8 @@ def build_plan(args):
             raise ValueError('任务记录目录不能放进本次尚未创建的输出目录，请另选 --reports')
     return dict(action=action, command=command, cwd=str(cwd), inputs=[str(p) for p in inputs],
                 expected_outputs=[str(p) for p in outputs], external=external, limitation=limit,
-                backend='wzyn-drawing@'+PIN if external else 'local-com')
+                backend='wzyn-drawing@'+PIN if external else 'local-com',
+                **({action + '_geometry': geometry} if geometry is not None else {}))
 
 
 def state_dir():
@@ -280,7 +355,9 @@ def classify_result(plan, code, log, output_records):
         return 'result_unknown'
     if code != 0:
         return 'failed'
-    return 'completed' if all(r['nonempty'] for r in output_records) else 'failed'
+    if not all(r['nonempty'] for r in output_records):
+        return 'failed'
+    return 'review_required' if plan.get('action') in ('gear', 'spline', 'plate-drawing', 'drawing-intake', 'assembly-check') else 'completed'
 
 
 def run_plan(plan, reports, guard_folder=None):
@@ -397,6 +474,12 @@ def parser():
         ('export',['导出'],'导出中性格式'),
         ('chamfer',['倒角'],'两端外圆边倒角'),
         ('cone',['密封锥'],'指定端密封锥'),
+        ('gear',['齿轮'],'生成外斜齿轮或 90° 直齿锥齿轮的演示零件'),
+        ('spline',['花键'],'生成外直齿渐开线花键轴演示零件'),
+        ('plate',['板件'],'新建可编辑的矩形板和圆形通孔'),
+        ('plate-drawing',['板件出图'],'A3 通孔板三视图、尺寸和 PDF'),
+        ('drawing-intake',['图纸建模'],'从已复核图纸清单创建并回读矩形通孔板'),
+        ('assembly-check',['装配检查'],'只读检查装配引用、配合错误和静态干涉'),
         ('compare',['对比'],'对比两版零件目录'),
         ('drawing',['工程图'],'实验：调用已配置的固定版本后端'),
         ('backend-check',['后端检查'],'只检查外部后端配置和 Git 提交'),
@@ -404,11 +487,11 @@ def parser():
         ('menu',['菜单'],'中文交互菜单')]:
         p = sub.add_parser(name, aliases=aliases, help=help_text, description=help_text)
         p.set_defaults(action=name)
-        if name in ('inspect','render','export','chamfer','cone'):
+        if name in ('inspect','render','export','chamfer','cone','plate-drawing','assembly-check'):
             p.add_argument('file', help='已保存、已关闭的输入文件')
-        if name in ('render','export','chamfer','cone','compare','drawing'):
+        if name in ('render','export','chamfer','cone','compare','drawing','gear','spline','plate','plate-drawing','assembly-check','drawing-intake'):
             p.add_argument('--out', required=True, help='尚不存在的输出文件夹')
-        if name in ('doctor','inspect','render','export','chamfer','cone','compare','drawing'):
+        if name in ('doctor','inspect','render','export','chamfer','cone','compare','drawing','gear','spline','plate','plate-drawing','assembly-check','drawing-intake'):
             p.add_argument('--plan', action='store_true', help='仅检查输入并显示计划，不启动 SW')
             p.add_argument('--reports', default=str(Path.cwd()/'out/task-reports'), help='本机任务记录目录')
         if name == 'inspect':
@@ -427,6 +510,18 @@ def parser():
         if name == 'compare':
             p.add_argument('old', help='旧版零件目录')
             p.add_argument('new', help='新版零件目录')
+        if name == 'gear':
+            add_gear_options(p)
+        if name == 'spline':
+            add_spline_options(p)
+        if name == 'plate':
+            add_plate_options(p)
+        if name == 'plate-drawing':
+            p.add_argument('--plate-report', required=True, help='建通孔板时生成的 plate-report.json')
+            p.add_argument('--template', required=True, help='本机空白单页 A3 第一角 DRWDOT')
+        if name == 'drawing-intake':
+            p.add_argument('spec', help='已按原图逐项核对的图纸建模清单 JSON')
+            p.add_argument('--source', required=True, help='与清单匹配的原图 PDF 或图片')
         if name in ('drawing','backend-check'):
             p.add_argument('--backend-config', required=True, help='本机后端 JSON 配置，不随公开包分发')
         if name == 'drawing':
@@ -442,7 +537,7 @@ def ask_path(prompt):
 
 def menu():
     while True:
-        print('\n中文 SolidWorks 助手\n1 环境检查  2 能力范围  3 检查零件  4 导出 STEP/Parasolid\n5 两端倒角  6 密封锥  7 标准视图 PNG  8 目录对比  9 后端配置检查  0 退出')
+        print('\n中文 SolidWorks 助手\n1 环境检查  2 能力范围  3 检查零件  4 导出 STEP/Parasolid\n5 两端倒角  6 密封锥  7 标准视图 PNG  8 目录对比  9 后端配置检查\n10 齿轮样件  11 花键轴样件  12 通孔板  13 通孔板出图  14 装配检查  15 图纸建模  0 退出')
         selection = input('选择编号：').strip()
         if selection == '0':
             return 0
@@ -463,11 +558,60 @@ def menu():
                 argv = ['compare', ask_path('旧版目录：'), ask_path('新版目录：'), '--out', ask_path('新输出目录：')]
             elif selection == '9':
                 argv = ['backend-check', '--backend-config', ask_path('本机后端配置 JSON：')]
+            elif selection == '10':
+                kind = input('1 外斜齿轮 / 2 直齿锥齿轮：').strip()
+                if kind not in ('1', '2'):
+                    print('请选择 1 或 2。')
+                    continue
+                helical = kind == '1'
+                argv = ['gear', 'helical' if helical else 'bevel',
+                        '--module', input('法向模数 mm：' if helical else '大端模数 mm：').strip(),
+                        '--teeth', input('本件齿数：').strip(),
+                        '--width', input('轴向齿宽 mm：' if helical else '沿节锥母线齿宽 mm：').strip(),
+                        '--bore', input('贯通孔直径 mm：').strip(),
+                        '--helix' if helical else '--mate-teeth',
+                        input('带符号螺旋角，度：' if helical else '配对齿数（轴交角 90°）：').strip(),
+                        '--out', ask_path('新输出文件夹：')]
+                if input('同时输出 STEP 和等轴预览？[y/N]：').strip().lower() == 'y':
+                    argv += ['--step', '--preview']
+            elif selection == '11':
+                argv = ['spline', '--module', input('模数 mm：').strip(),
+                        '--teeth', input('花键齿数：').strip(),
+                        '--length', input('花键段长 mm：').strip(),
+                        '--journal', input('两端轴颈直径 mm：').strip(),
+                        '--rear', input('后轴颈长 mm：').strip(),
+                        '--front', input('前轴颈长 mm：').strip(),
+                        '--out', ask_path('新输出文件夹：')]
+                if input('同时输出 STEP 和等轴预览？[y/N]：').strip().lower() == 'y':
+                    argv += ['--step', '--preview']
+            elif selection == '12':
+                argv = ['plate', '--length', input('X 向板长 mm：').strip(),
+                        '--width', input('Y 向板宽 mm：').strip(),
+                        '--thickness', input('板厚 mm：').strip(),
+                        '--out', ask_path('新输出文件夹：')]
+                holes = input('通孔 X,Y,直径（mm）；多个用分号隔开，无孔直接回车：').strip()
+                if holes:
+                    for hole in holes.replace('；', ';').replace('，', ',').split(';'):
+                        argv += ['--hole', hole.strip()]
+            elif selection == '13':
+                argv = ['plate-drawing', ask_path('通孔板 SLDPRT：'),
+                        '--plate-report', ask_path('plate-report.json：'),
+                        '--template', ask_path('A3 第一角 DRWDOT 模板：'),
+                        '--out', ask_path('新输出文件夹：')]
+            elif selection == '14':
+                argv = ['assembly-check', ask_path('已保存且关闭的 SLDASM：'),
+                        '--out', ask_path('新输出文件夹：')]
+            elif selection == '15':
+                argv = ['drawing-intake', ask_path('已复核尺寸清单 JSON：'),
+                        '--source', ask_path('原图 PDF 或图片：'),
+                        '--out', ask_path('新输出文件夹：')]
+                if main(argv + ['--plan']) != 0 or input('按上述清单建模？[y/N]：').strip().lower() != 'y':
+                    continue
             else:
                 print('请输入菜单中的编号。')
                 continue
             result = main(argv)
-            if result:
+            if result not in (0, 2):
                 print('请先处理提示的问题；不要直接重复写操作。')
         except SystemExit:
             print('参数有误，请按提示重新输入。')
@@ -501,13 +645,13 @@ def main(argv=None):
         if sys.platform != 'win32':
             raise ValueError('CAD 执行需要 Windows；当前环境可查看能力、使用 --plan')
         required = [] if args.action == 'doctor' or plan['external'] else ['pythoncom','win32com']
-        if args.action == 'render':
+        if args.action == 'render' or (args.action in ('gear', 'spline') and args.preview):
             required.append('PIL')
         missing = [name for name in required if importlib.util.find_spec(name) is None]
         if missing:
             raise ValueError('当前 Python 缺少：'+', '.join(missing)+'；请按 INSTALL.md 配置，不会自动安装')
         return run_plan(plan, args.reports)
-    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError) as exc:
         print('未执行：'+str(exc), file=sys.stderr)
         return 1
 

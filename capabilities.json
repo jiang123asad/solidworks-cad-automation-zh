@@ -1,8 +1,40 @@
 {
   "schema_version": "1.0",
-  "version": "1.4.1",
-  "validation_scope": "SW2026 SP1.1: local entrypoint 17 workflow checks, 11 extended examples, smoke 11 pass/3 skip; external backend basic views/native reopen/PDF only; manufacturing dimension completeness not accepted. Historical references retain their original scope.",
+  "version": "1.9.2",
+  "validation_scope": "SW2026 SP1.1：图纸样件复建、原生重开与再次出图实测；其他功能沿用对应版本验证。通用制造图、齿轮实际啮合、花键配合与机构运动未全面验证。",
   "capabilities": [
+    {
+      "id": "drawing-intake",
+      "name": "二维图纸复建矩形圆通孔板",
+      "status": "样件已实测",
+      "delivery": "本地 CLI / 菜单 15",
+      "limitation": "先按原图复核清单；名义毫米几何，非通用 OCR 或加工验收",
+      "reference": "references/drawing-intake.md"
+    },
+    {
+      "id": "plate-drawing",
+      "name": "通孔板三视图与名义尺寸",
+      "status": "样件已实测",
+      "delivery": "本地 CLI / 菜单 13",
+      "limitation": "A3 第一角模板、规则通孔板；未自动填制造公差、材料和标题栏",
+      "reference": "references/plate-drawing.md"
+    },
+    {
+      "id": "assembly-check",
+      "name": "现有装配引用、配合错误与静态干涉",
+      "status": "样件已实测",
+      "delivery": "本地 CLI / 菜单 14",
+      "limitation": "仅活动配置；不验证行程，不代替配合设计",
+      "reference": "references/assembly-mates.md"
+    },
+    {
+      "id": "plate",
+      "name": "矩形板与圆形通孔",
+      "status": "已实测",
+      "delivery": "本地 CLI / 菜单 12",
+      "limitation": "矩形外形；只支持圆形通孔，不生成工程图或公差",
+      "reference": "references/plates.md"
+    },
     {
       "id": "inspect",
       "name": "零件检查",
@@ -50,6 +82,22 @@
       "delivery": "本地 CLI",
       "limitation": "不证明等几何；不支持装配几何比较",
       "reference": "references/capability-matrix.md"
+    },
+    {
+      "id": "gear",
+      "name": "外斜齿轮与 90° 直齿锥齿轮",
+      "status": "样件已实测",
+      "delivery": "本地 CLI / 中文菜单",
+      "limitation": "新建单件演示零件；近似齿廓，不验收真实啮合或制造",
+      "reference": "references/gears.md"
+    },
+    {
+      "id": "spline",
+      "name": "外直齿渐开线花键轴",
+      "status": "已实测",
+      "delivery": "本地 CLI / 菜单 11",
+      "limitation": "演示样件；固定 30° 压力角和同径轴颈，不含内花键或配合公差",
+      "reference": "references/splines.md"
     },
     {
       "id": "threads",

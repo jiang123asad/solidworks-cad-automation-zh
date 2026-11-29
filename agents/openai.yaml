@@ -1,4 +1,4 @@
 interface:
   display_name: "中文 SolidWorks 助手"
-  short_description: "中文引导本机 CAD 检查、改型与导出，记录验证结果，说明工程图和装配能力边界"
+  short_description: "在本机 SolidWorks 用中文核对尺寸、建模、回读并生成通孔板工程图和 PDF"
   default_prompt: "使用 $solidworks-cad-automation 按中文任务入口检查环境，在副本上完成我的 CAD 任务，并用中文总结输出与验证限制。"

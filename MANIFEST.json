@@ -1,7 +1,7 @@
 {
   "name": "solidworks-cad-automation",
-  "version": "1.4.1",
-  "generated_at": "2026-11-16",
+  "version": "1.9.2",
+  "generated_at": "2026-11-29",
   "entry": "SKILL.md",
   "install": "INSTALL.md",
   "readme": "README.md",
@@ -26,17 +26,30 @@
     "optional_backend": "Separate wzyn checkout 36bc337357723b9763759ff06e4a1afab990b823; independent Python >=3.10 and Git; not bundled"
   },
   "validation": {
-    "offline_tests": 40,
-    "cli_help_checks": 22,
+    "offline_tests": 59,
     "skill_validator": "passed",
-    "cad_runtime_tests": "SW2026 SP1.1: phase1 82 cases 81 pass, dimension import resolved in phase2; phase2 34 cases 32 pass / 2 partial; see runtime-validation.md for boundaries and terminal display-adjustment crash",
     "local_typelib_major": 34,
-    "organization": "Chinese CLI/menu/setup/report/locking/pending-state and optional fixed-revision drawing adapter added; existing CAD scripts unchanged",
-    "public_release_checks": "40 offline tests; 9 legacy plus 13 new help checks; Windows CMD launcher with Chinese/space path; no-connect doctor report; syntax/JSON/examples/links/guide/hash/ZIP checks; SW2026 SP1.1 live validation: local 17 checks, extended 11 pass, smoke 11 pass/3 skip, fresh installation passed",
-    "assistant_tests": 17,
-    "backend_integration": "Basic 3-view/native reopen/PDF tested; manufacturing dimension completeness not accepted; manual review required"
+    "organization": "Chinese CAD launcher with drawing intake, native plate drawing and read-only assembly checks",
+    "backend_integration": "Basic 3-view/native reopen/PDF tested; manufacturing dimension completeness not accepted; manual review required",
+    "historical_1_4_1": {
+      "cli_help_checks": 22,
+      "cad_runtime_tests": "SW2026 SP1.1: phase1 82 cases 81 pass, dimension import resolved in phase2; phase2 34 cases 32 pass / 2 partial; see runtime-validation.md for boundaries and terminal display-adjustment crash",
+      "public_release_checks": "40 offline tests; 9 legacy plus 13 new help checks; Windows CMD launcher with Chinese/space path; no-connect doctor report; syntax/JSON/examples/links/guide/hash/ZIP checks; SW2026 SP1.1 live validation: local 17 checks, extended 11 pass, smoke 11 pass/3 skip, fresh installation passed",
+      "assistant_tests": 17
+    },
+    "gear_runtime_tests": "SW2026 SP1.1: 20-tooth straight bevel and 24-tooth right-hand helical native rebuild, reopen, tooth-line sampling, STEP reimport and PNG; left-hand helix native rebuild and reopen checked at -20 degrees",
+    "gear_scope": "Demonstration parts; not validated for mesh, strength or manufacturing",
+    "spline_runtime_tests": "SW2026 SP1.1: 16-tooth and 20-tooth external spline shafts, native reopen and STEP reimport; second case used Chinese CLI",
+    "spline_scope": "Layout demonstrations only: no mating internal spline or verification of standards, fit or strength",
+    "plate_runtime_tests": "SW2026 SP1.1: native build/reopen of rectangular two-hole and no-hole plates; through-hole sample inspected, STEP and Parasolid exported and independently reimported with dimensions/volume; input SHA256 preserved",
+    "workflow_runtime_tests": "SW2026 SP1.1: 12 entrypoint regression paths, STEP/Parasolid/IGES reimport, A3 first-angle three-view two-hole plate with 9 associated dimensions and visual PDF check, resolved lightweight assembly reference/mate/interference checks; drawing and component bundle reopened locally",
+    "workflow_remaining": "Specialist fixture results separately documented; hole table PDF and engaged belt not passed; no generic manufacturing drawing, motion validation or assembly pack-and-go",
+    "drawing_intake_runtime_tests": "SW2026 SP1.1: transcribed one PDF; rebuilt and reopened native two-hole plate, verified bounds, both through-hole positions and diameters, feature errors and volume; regenerated A3 PDF with nine associated dimensions and visually checked the sheet",
+    "drawing_intake_limit": "User or assistant reviews the source; CLI consumes a verified manifest for rectangular round through-hole plates only",
+    "gui_guidance_update": "Documentation only; executable files unchanged. Skill metadata, changed document links and ZIP integrity checked. No new SolidWorks runtime test.",
+    "public_1_9_2": "Documentation and packaging refresh; executable files unchanged from 1.9.1. 59 offline tests, skill validator, source privacy pattern scan and package hashes checked. SW2026 SP1.1: after gracefully exiting a confirmed empty automation instance, Explorer cold launch opened a native part and displayed its solid body and feature tree."
   },
-  "file_count": 45,
+  "file_count": 66,
   "file_count_excludes": "MANIFEST.json",
   "files": [
     {
@@ -45,29 +58,14 @@
       "sha256": "0c6ce6d3c25a7f6ef4f56664e3711031a889bfed1a71e97fd69436b105eaffec"
     },
     {
-      "path": "agents/openai.yaml",
-      "bytes": 360,
-      "sha256": "e05fb855bbb0b41e6b4c43d9fa7e778f44ca96d64eb535c3a778946cee806ddd"
-    },
-    {
-      "path": "capabilities.json",
-      "bytes": 3624,
-      "sha256": "7f5ba742055fa98f03643ec44553a2e5f4af52d88ff980ed69bf27f9c78976c6"
-    },
-    {
       "path": "INSTALL.md",
       "bytes": 3045,
-      "sha256": "5f2e0508d8553c0fdcf391471cdf7a499e16f08e2db7add0495e24e1f8888bf3"
+      "sha256": "e0e4ee121f48884876e01b19d31fcec97f13149642c0bc29bdac54ad5c07858a"
     },
     {
       "path": "LICENSE",
       "bytes": 1116,
       "sha256": "49751dcc27fe7034cc4ff4e8daab2737e1f5f83af12b05d6ce778433f515aeac"
-    },
-    {
-      "path": "licenses/solidworks-automation-skill-MIT.txt",
-      "bytes": 1118,
-      "sha256": "697f5fbc7db69b6d8908a359695512e7df39271b4eb603c3643d224c7519813d"
     },
     {
       "path": "PRIVACY.md",
@@ -76,8 +74,33 @@
     },
     {
       "path": "README.md",
-      "bytes": 4513,
-      "sha256": "99b2db1754d2112397c6fb1a54581fe191737ebaf77694e832daa71c1248823d"
+      "bytes": 7904,
+      "sha256": "6221216092b22f8ebde8307ab45c99867480e2deb79257915112b5af55adc51c"
+    },
+    {
+      "path": "SKILL.md",
+      "bytes": 10724,
+      "sha256": "0dd141b4ca2a815956dd08f76d81cd3a7f18df5a6db05e39bd62483612acc294"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "bytes": 3112,
+      "sha256": "067e5c3880fe3c5f3a3e2fb70f9195163cf717bce34e02f72ebe7b5daa2747a5"
+    },
+    {
+      "path": "agents/openai.yaml",
+      "bytes": 347,
+      "sha256": "dd3728cc81d6a63a0ded3aee307668cb6daf2169e924035838c9fbb6d694319f"
+    },
+    {
+      "path": "capabilities.json",
+      "bytes": 5484,
+      "sha256": "b7dfb9d75ff0f7568d04d40276c53e99feb1405377b2c6ff01fa30385ed51b83"
+    },
+    {
+      "path": "licenses/solidworks-automation-skill-MIT.txt",
+      "bytes": 1118,
+      "sha256": "697f5fbc7db69b6d8908a359695512e7df39271b4eb603c3643d224c7519813d"
     },
     {
       "path": "references/api-pitfalls.md",
@@ -86,8 +109,8 @@
     },
     {
       "path": "references/assembly-mates.md",
-      "bytes": 3224,
-      "sha256": "3c745d844665aeb693e22c37374be4a6463628efd0ab32b2bca00563bbbd0314"
+      "bytes": 3798,
+      "sha256": "43a7b0a93aa5c0b8fdfe86d8e34cd91f10c7703c3d607a1152c07e3d3f3e22ab"
     },
     {
       "path": "references/backend-integration.md",
@@ -96,8 +119,23 @@
     },
     {
       "path": "references/capability-matrix.md",
-      "bytes": 3775,
-      "sha256": "5248fff4bbd934e32108332b1cb9e76a45c7ff5a4a8bd2cf95cbe69371bec69b"
+      "bytes": 4238,
+      "sha256": "ca101bb8239b1d7095c8ae668376d4d2b386e27b67ae084f9cea0ccafe12c94a"
+    },
+    {
+      "path": "references/daily-work.md",
+      "bytes": 4001,
+      "sha256": "7a7dd5230930f409ca7f82db6fe528c9c62c9fbdd843f34494c0c25d0fe08f0e"
+    },
+    {
+      "path": "references/drawing-intake.example.json",
+      "bytes": 2069,
+      "sha256": "162ce1cbe520ba4172fa6ed11eff26fe5f96cecf5d6b9727e4a888baa4c5db22"
+    },
+    {
+      "path": "references/drawing-intake.md",
+      "bytes": 4831,
+      "sha256": "716fca52f38f490e7196b6bf95b37889a5f145344289ce14acf37fd7b2645d64"
     },
     {
       "path": "references/drawings-annotations.md",
@@ -115,14 +153,39 @@
       "sha256": "202c9c6561f16fd7b240d0fb427d9dd74f2f4b0b35bf54501b4a4d285ffabaab"
     },
     {
+      "path": "references/gears.md",
+      "bytes": 4246,
+      "sha256": "ba72bf369003811706799ac175626ef2abd732c8d3cd781d32818ae9519aa111"
+    },
+    {
       "path": "references/gui-and-tooling.md",
-      "bytes": 2625,
-      "sha256": "a2a43efb4cbd98bc7ca9254c369f64f25ca508800cd9d218ad2b586c361498b2"
+      "bytes": 5932,
+      "sha256": "d1396384d82da219ecb8b8345ff1cd7a14b5ef6235e574b1e3549da1a0602bad"
     },
     {
       "path": "references/live-validation-1.4.1.md",
       "bytes": 3010,
       "sha256": "670a7e3db80856df8bc8e60a47d6a4e5ffb005fc52800e3187193dc2b2449f6e"
+    },
+    {
+      "path": "references/live-validation-1.8.0.md",
+      "bytes": 3220,
+      "sha256": "75f20a100235c7e09271e5cab171e1d1152286109216a82ea9275dd1cae9ab51"
+    },
+    {
+      "path": "references/live-validation-1.9.0.md",
+      "bytes": 1475,
+      "sha256": "fe19bf8bab5185cae91e5dabcf12e67782034f3b76ecc5d43d4335368d8bb2c8"
+    },
+    {
+      "path": "references/plate-drawing.md",
+      "bytes": 1543,
+      "sha256": "9308ea4bca11ba70a4358c104fe065d1565e76faeae0e8f44ce2d493d2e9692e"
+    },
+    {
+      "path": "references/plates.md",
+      "bytes": 1374,
+      "sha256": "c8a9b97a67bf071295df3590ca6ca691ac70a015ced518939faa46f001cc9536"
     },
     {
       "path": "references/recipes.md",
@@ -138,6 +201,11 @@
       "path": "references/simulation.md",
       "bytes": 2094,
       "sha256": "a484a8d7b0bce91273b7c8950d3cf56aec401ce40f3e74bbcd15f977be725626"
+    },
+    {
+      "path": "references/splines.md",
+      "bytes": 2036,
+      "sha256": "87f0554d0f93a4a7d5b62438bbe090794645de3fa058599c1f000a33aaba3d5c"
     },
     {
       "path": "references/threads-mates-drawings-simulation.md",
@@ -165,14 +233,34 @@
       "sha256": "1691865139ca483b049508194c1e07de2fa4695057f0e3327426e139195e92d9"
     },
     {
+      "path": "scripts/assembly_check.py",
+      "bytes": 5580,
+      "sha256": "0c037efdbf1c620d6d22b33ecb16bbc5e30f77b7129a25fd326694534f3c08d8"
+    },
+    {
       "path": "scripts/batch_support.py",
       "bytes": 3300,
       "sha256": "e4fe2975e03296b81dc281e9e5e5e3b5ae75b306e76e3ee75b6e6edfe8a28b02"
     },
     {
+      "path": "scripts/build_gear.py",
+      "bytes": 19925,
+      "sha256": "12adc66984784b3f101b011cfe5b1e0b5f7036249455637abb7f1694c0cabf00"
+    },
+    {
+      "path": "scripts/build_plate.py",
+      "bytes": 8685,
+      "sha256": "1ea2fef03065ca97b84a6e7920331440da2dac7170d1f5357a9df3cf28299c66"
+    },
+    {
+      "path": "scripts/build_spline.py",
+      "bytes": 12574,
+      "sha256": "da424044eab76d3931dd63514adfe404bab5c193182d13a13d1bb2693f5f0032"
+    },
+    {
       "path": "scripts/cad_assistant.py",
-      "bytes": 27800,
-      "sha256": "033a2064fcfa04a828b5050bbdbb4e03b03df73738ff1bc58be4b0d036392c13"
+      "bytes": 38100,
+      "sha256": "5ab1a11b319eac6459ba0db799004feef3e0d60253ddebe476de788d9e4e901c"
     },
     {
       "path": "scripts/compare_versions.py",
@@ -185,14 +273,24 @@
       "sha256": "794fb1c783f9657bff7d033f79ef3010993c3268f846238ed55a63cab9e39c2e"
     },
     {
+      "path": "scripts/drawing_intake.py",
+      "bytes": 6788,
+      "sha256": "675ecd5ade88adb29bf6406574117fcc313fef316bf06966be8ca8e37ef44a77"
+    },
+    {
       "path": "scripts/export_neutral.py",
-      "bytes": 1699,
-      "sha256": "46bab0c01087f176fabab0ec63c45b0ed21ef1f4ee57f8c8331356a4bb3b1607"
+      "bytes": 2141,
+      "sha256": "efd01c951ae7bd06e95c4e1b78d850b56f486c39f662aa4fd83d76adf00011ef"
     },
     {
       "path": "scripts/extended_selftest.py",
       "bytes": 16451,
       "sha256": "482d486a43b1a56088257e577010f8ba67f3ea545138a4848a270362602d99bf"
+    },
+    {
+      "path": "scripts/gear_profile.py",
+      "bytes": 5210,
+      "sha256": "d41adfebfa1ac108335297684b33f8c2885780890c0f6177610f9130fe9d95f4"
     },
     {
       "path": "scripts/gui_helper.py",
@@ -203,6 +301,11 @@
       "path": "scripts/inspect_model.py",
       "bytes": 1815,
       "sha256": "0822a871ba2d7b590fc0106035f67b0e879ac35a0b085402481d67b78e16fbff"
+    },
+    {
+      "path": "scripts/plate_drawing.py",
+      "bytes": 11768,
+      "sha256": "d931028775e70714378b3d4ae8a42990fd78b3a59372e21981586fbed8abc157"
     },
     {
       "path": "scripts/render.py",
@@ -225,14 +328,19 @@
       "sha256": "48c1e6cd065c476a0cba646a5255127f8b6f546ee96a52b12bede81ea618a56e"
     },
     {
-      "path": "SKILL.md",
-      "bytes": 8851,
-      "sha256": "4abb865ab8bb3be631bc53b3023b3aa45396ea4bb93566831f3de0fef7215ade"
-    },
-    {
       "path": "tests/test_assistant.py",
       "bytes": 12442,
       "sha256": "a5429002d412ed06ae240f3b096149733ac9d6ffd4469dd0359f55c7715ad334"
+    },
+    {
+      "path": "tests/test_drawing_intake.py",
+      "bytes": 4889,
+      "sha256": "4a6a1769967a6d964572a4d323fcfc13b020b150114fab1e9451c3b2ad55844b"
+    },
+    {
+      "path": "tests/test_gears.py",
+      "bytes": 3895,
+      "sha256": "e4c578be7fafee1d627dce065d97632b37fee1584e84be48243152614c04a7cc"
     },
     {
       "path": "tests/test_offline.py",
@@ -240,14 +348,24 @@
       "sha256": "22168899df61cd3a304e49bb8b4de3f52ddc1ccc2be199cc85490766c66c7186"
     },
     {
-      "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 3112,
-      "sha256": "067e5c3880fe3c5f3a3e2fb70f9195163cf717bce34e02f72ebe7b5daa2747a5"
+      "path": "tests/test_plates.py",
+      "bytes": 1722,
+      "sha256": "36d5c2faf1849ed53bc85df86dcd964e4376a1d5e761f3e5efae6dcdaf7d9c54"
+    },
+    {
+      "path": "tests/test_splines.py",
+      "bytes": 2349,
+      "sha256": "955e63ed894a0ea87130a15712027261b5c89c5526626cf54f22e56404335fb4"
+    },
+    {
+      "path": "tests/test_workflow.py",
+      "bytes": 2592,
+      "sha256": "0f5a031ca043158a9f0c433c507ab61704ae77e5a21eaeb5768502524ff718cc"
     },
     {
       "path": "中文使用指南.md",
-      "bytes": 3975,
-      "sha256": "6449a8229b8494ec54ded24d00aa3d1fc03825d09c9752372656c708dc8663ac"
+      "bytes": 5282,
+      "sha256": "9fe517be646fc37d74bf64de429a66020d6c8a70a9e51b2be5468bb5da890bcb"
     },
     {
       "path": "启动助手.cmd",
@@ -261,8 +379,8 @@
     },
     {
       "path": "文件说明.md",
-      "bytes": 13745,
-      "sha256": "be6d54df862837da6d60ebdd21c907bd604c70cb7d7951e1a11995d587865ca4"
+      "bytes": 18610,
+      "sha256": "38ca4f5af20b033eb1ead4fc15e952fb5c01e30f4f607d0c97aa8aa19f68e46b"
     }
   ],
   "license": "MIT for authorized contributions; see THIRD_PARTY_NOTICES.md for provenance limitations"

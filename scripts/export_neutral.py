@@ -29,7 +29,14 @@ def main():
                     out = Path(args.out).resolve() / (src.stem + ext)
                     try:
                         with staged_file(out) as staged:
-                            swlib.save_as(doc, staged)
+                            # SW2026 accepts its native .igs suffix but rejects .iges
+                            # in SaveAs. Keep the requested extension at delivery.
+                            if ext == '.iges':
+                                actual = staged.with_suffix('.igs')
+                                swlib.save_as(doc, actual)
+                                actual.rename(staged)
+                            else:
+                                swlib.save_as(doc, staged)
                         print('EXPORTED', out, '(save/file check only)')
                     except Exception as exc:
                         failed += 1
