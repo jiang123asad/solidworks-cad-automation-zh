@@ -174,10 +174,34 @@
     {
       "id": "part-drawing",
       "name": "通用三视图出图 v1",
-      "status": "样件已实测（无标注）",
+      "status": "样件已实测（法兰族带尺寸+公差）",
       "delivery": "scripts/part_drawing.py",
-      "limitation": "A3 第一角三视图+PDF；自动尺寸/剖视/BOM/公差不含",
+      "limitation": "法兰族自动尺寸+对称公差；其余零件族自动尺寸、剖视/局部、BOM、公差链待扩展；A3 第一角，零件须 1:1 放入",
       "reference": "SKILL.md"
+    },
+    {
+      "id": "assembly",
+      "name": "两件插装与配合（v1 试点）",
+      "status": "样件已实测（v1 试点）",
+      "delivery": "scripts/build_assembly.py",
+      "limitation": "轴+法兰：插装/同轴(棱边)/重合(面)/干涉/单步爆炸；机械配合行程、BOM、多件未含",
+      "reference": "references/assembly-mates.md"
+    },
+    {
+      "id": "mate-travel",
+      "name": "限位距离配合全行程",
+      "status": "样件已实测（两件试点）",
+      "delivery": "scripts/mate_travel.py",
+      "limitation": "限位距离 10–60mm 驱动回读；首区间残余与 1.5mm 系统偏移已记录；齿轮/铰链旋转行程未含",
+      "reference": "references/assembly-mates.md"
+    },
+    {
+      "id": "assembly-bom",
+      "name": "装配 BOM 出图",
+      "status": "部分通过（表头已插入）",
+      "delivery": "scripts/assembly_drawing.py",
+      "limitation": "等轴测视图+BOM 表头+PDF；数据行填充受 IBomTable 运行时接口阻塞，需 GUI 或后续修复",
+      "reference": "references/drawings-annotations.md"
     }
   ]
 }

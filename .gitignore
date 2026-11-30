@@ -61,6 +61,3 @@ backend.local.json
 *.exe
 Thumbs.db
 .DS_Store
-
-# Release backup artifact (deliberate, not CAD output)
-!backup/*.zip

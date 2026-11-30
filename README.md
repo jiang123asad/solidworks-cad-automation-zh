@@ -1,4 +1,4 @@
-# 中文 SolidWorks 自动建模与出图 · 1.9.3
+# 中文 SolidWorks 自动建模与出图 · 1.9.4
 
 **中文菜单和命令，连接本机 SolidWorks；从核对尺寸到原生模型、工程图和 PDF。**
 
@@ -45,6 +45,8 @@ python -X utf8 -B scripts/cad_assistant.py 导出 "D:\cad\轴.SLDPRT" --out "D:\
 | 阶梯轴 / 法兰 / L 支架 | `build_shaft.py` / `build_flange.py` / `build_bracket.py`，单实体回读验证 | 演示零件族；无键槽、密封面、筋等结构 |
 | 通用三视图 v1 | `part_drawing.py`：A3 第一角三视图 + PDF | 无自动尺寸/剖视/BOM/公差 |
 | 单实体静力 FEA | `fea_static.py`：端面约束+压力（幅值可写）+网格/求解/位移回读 | 不含接触/疲劳/非线性/运动 |
+| 装配套件 v1 | `build_assembly.py` 插装+同轴/重合+干涉+爆炸；`mate_travel.py` 限位距离全行程 | 两件样件；机械齿轮/铰链旋转行程未含 |
+| 装配 BOM 出图 | `assembly_drawing.py` 等轴测视图+BOM 表+PDF | 表头已插入；行填充受 IBomTable 运行时接口阻塞，需目检/后续修复 |
 | 现有装配检查 | [引用、配合错误与静态干涉](references/assembly-mates.md)，菜单 14 | 只检查活动配置，不创建配合或验证机构行程 |
 | 按图纸建模 | [读图、建模、回读](references/drawing-intake.md)，菜单 15 | 需先复核清单；自动建模限矩形圆通孔板 |
 | 螺纹、配合、爆炸、图纸标注与仿真 | [专项实测索引](references/threads-mates-drawings-simulation.md) | 未统一封装为通用命令；部分项目仍有验收缺口 |
@@ -61,6 +63,8 @@ python -X utf8 -B scripts/cad_assistant.py 导出 "D:\cad\轴.SLDPRT" --out "D:\
 如果关闭窗口后，双击零件只在已经打开 SolidWorks 时有效，先查是否残留自动化实例。处理步骤与实测见 [GUI 协同](references/gui-and-tooling.md#关闭窗口后双击模型没反应)。
 
 ## 验证范围
+
+1.9.4 出图成品与装配试点：法兰族自动尺寸+对称公差；两件插装+同轴/重合配合+干涉+单步爆炸；限位距离配合全行程驱动（20–60mm 精确步进，首区间残余与 1.5mm 系统偏移如实记录）；装配图等轴测视图+BOM 表头（行填充受运行时接口阻塞）。旧版 1.9.2 备份于 `backup/`。
 
 1.9.3 修复 SW2026 绑定差异（附加现有实例、RevisionNumber/GetTitle 兼容），齿轮支持直齿与外挂结构（轮毂/减重孔/凹腔/安装孔/倒角），新增阶梯轴/法兰/L 支架零件族、通用三视图 v1 和单实体静力 FEA（载荷幅值写入闭环，位移对照 0.285%）；详见 [1.9.3 实机记录](references/live-validation-1.9.3.md)。旧版 1.9.2 以备份 ZIP 存放于 `backup/`。
 

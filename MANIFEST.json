@@ -1,6 +1,6 @@
 {
   "name": "solidworks-cad-automation",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "generated_at": "2026-11-30",
   "entry": "SKILL.md",
   "install": "INSTALL.md",
@@ -50,13 +50,13 @@
     "public_1_9_2": "Documentation and packaging refresh; executable files unchanged from 1.9.1. 59 offline tests, skill validator, source privacy pattern scan and package hashes checked. SW2026 SP1.1: after gracefully exiting a confirmed empty automation instance, Explorer cold launch opened a native part and displayed its solid body and feature tree.",
     "live_validation_2026_11_30": "SW2026 SP1.1 live: attach to existing instance; minimal chain, api_selftest 11/0/3, extended_selftest 11/0, plate/inspect/render/export/chamfer/cone/gear/spline(STEP reimport)/compare/assembly/plate-drawing/drawing-intake all executed; see references/live-validation-1.9.3.md; F10-F14 and P02-P12 not implemented"
   },
-  "file_count": 73,
+  "file_count": 76,
   "file_count_excludes": "MANIFEST.json",
   "files": [
     {
       "path": ".gitignore",
-      "bytes": 725,
-      "sha256": "2a7d87ca3414fa50d511114154c54b735958d8792b6131a418e195422b6ac93e"
+      "bytes": 714,
+      "sha256": "0c6ce6d3c25a7f6ef4f56664e3711031a889bfed1a71e97fd69436b105eaffec"
     },
     {
       "path": "agents/openai.yaml",
@@ -65,8 +65,8 @@
     },
     {
       "path": "capabilities.json",
-      "bytes": 6818,
-      "sha256": "9db0f5699bd15fa234dad248db0f99912646d29db4366be10ec4446f01ef9caa"
+      "bytes": 8050,
+      "sha256": "79816479bc0027546a403580a1a2f7219848750860a87ae2bc0fea9515e947f2"
     },
     {
       "path": "INSTALL.md",
@@ -90,8 +90,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 8816,
-      "sha256": "4f16fe7f2c2f596afe38a0daa7fe55008429a81e0a59ffe4e93ca67e7e6a1ef9"
+      "bytes": 9515,
+      "sha256": "80422dfe5c491d217e688daf626e3aef654eca2f9f91f8fb7e85c720a43dc7a1"
     },
     {
       "path": "references/api-pitfalls.md",
@@ -170,8 +170,8 @@
     },
     {
       "path": "references/live-validation-1.9.3.md",
-      "bytes": 10228,
-      "sha256": "e7e9906497d22750b0cd481b26e384ef1c6d05cdfcdc956131cbb68fd7cbada4"
+      "bytes": 13496,
+      "sha256": "06b83df97aaf97f993fc7dfedc0afef9753083ef8392599f184c25bbaf268d39"
     },
     {
       "path": "references/plate-drawing.md",
@@ -234,9 +234,19 @@
       "sha256": "0deea13438afb885b62cf0de55615b8c0efd2954c606d7cc7c6ed582e7cc0a1d"
     },
     {
+      "path": "scripts/assembly_drawing.py",
+      "bytes": 6988,
+      "sha256": "4c2f938b21d4b734a3551b9b6e6a986f8869320750c111acb08f0bb37b0c2f4f"
+    },
+    {
       "path": "scripts/batch_support.py",
       "bytes": 3382,
       "sha256": "a06d47d0a6a52c78437379aee0ac298d963d5ca9090fca18de284534d9a16bfd"
+    },
+    {
+      "path": "scripts/build_assembly.py",
+      "bytes": 11066,
+      "sha256": "e777255499abc01715fdde4264e89a808b5f6bb2973000b76f5f84b4996d263b"
     },
     {
       "path": "scripts/build_bracket.py",
@@ -319,9 +329,14 @@
       "sha256": "bd7d6fed710a36139e95f5ff568f27d605f6fc097dac58016e9e40a75df6413c"
     },
     {
+      "path": "scripts/mate_travel.py",
+      "bytes": 10759,
+      "sha256": "40fb676aa5014d7d2459b3ead3a2cdfd2cdebb08ec80f7b1abb9894b7e983d0d"
+    },
+    {
       "path": "scripts/part_drawing.py",
-      "bytes": 5464,
-      "sha256": "1242bbb2f15367bd17c9c3c9b99248d9bf65afdd8d7ba6461600f0d7b8f1d8c8"
+      "bytes": 10583,
+      "sha256": "5cbba836d6f476a0ade7655f68248f6fdcd6782ff06dd8917163c3f1b44c452f"
     },
     {
       "path": "scripts/plate_drawing.py",
@@ -351,7 +366,7 @@
     {
       "path": "SKILL.md",
       "bytes": 11613,
-      "sha256": "0ba8578d73d34496968f95beaf6d0bc1732379933ad0aeeca38d1def0bd0ffab"
+      "sha256": "ba813c4234b65b5ba002d224965ef34ffda53447fcaeed5ebe253e1b39c44b83"
     },
     {
       "path": "tests/test_assistant.py",
@@ -415,8 +430,8 @@
     },
     {
       "path": "文件说明.md",
-      "bytes": 19886,
-      "sha256": "8064722cd628612d98e8053f90708b0c0db28e74992750551afd7c973c38400b"
+      "bytes": 20648,
+      "sha256": "dbf41513b913bc235eb5fb16e008287ac9fcfe9c5e97e554b518ff0bdb44d99d"
     }
   ],
   "license": "MIT for authorized contributions; see THIRD_PARTY_NOTICES.md for provenance limitations"

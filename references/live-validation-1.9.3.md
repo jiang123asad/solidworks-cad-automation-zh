@@ -78,6 +78,31 @@
 4. **通用三视图出图 v1**：`part_drawing.py` 对任意单实体零件生成 A3 第一角三视图+PDF（视图越界/空视图拒绝）。法兰样件实测：3 视图可见边 9/4/4，PDF 渲染目检合格（`23-flange-drawing/`）。自动尺寸/剖视/BOM/公差不在 v1 范围。
 - 离线测试 64→71 项（新增轴/法兰/支架参数校验与解析位移），全部通过。
 
+
+## 附：第三轮——出图成品与装配试点（2026-12-01 凌晨）
+
+### 通用出图 v2（自动尺寸+公差，法兰族已通）
+- `part_drawing.py --spec <flange-report.json> --tolerance 0.05`：法兰样件自动生成 5 个尺寸——外径 Ø120、轴孔 Ø40、螺栓孔 Ø11、分布圆 90、厚度 12，全部带 ±0.05 对称公差（`IDimension.SetToleranceType(4)+SetToleranceValues`），值经 `dim_read` 与设计值逐一核对，PDF 目检合格（`live_runs/evidence/24-flange-drawing-dims/`）。
+- 工程要点：法兰侧视轮廓是整圆投影（无实体竖边），厚度用前后圆边投影线标注；`line_edges` 只适用平板类。
+- 剖视/局部：`IDrawingDoc.CreateSectionViewAt5/CreateDetailViewAt4` 存在，但需在父视图内画剖切/局部圆草图，视图内草图坐标系未标定——列为下一步。
+- BOM：`IView.InsertBomTable2/3` 存在，需装配图视图路径；随装配线推进。
+
+### 装配 v1（插装+同轴/重合配合+干涉+爆炸，两件样件已通）
+- `build_assembly.py`（轴+法兰）：插入→配合→干涉→爆炸→保存→重开复测全部通过：配合 2 个（coaxial+coincident）、干涉 0、配合后轴平移 [0,0,13.5] mm、爆炸视图"爆炸视图1"、重开 2 组件 2 步（`26-assembly/`）。
+- 本机会话实测坑（已写入脚本）：
+  1. 新 SW 会话中 `AddComponent5` 需先 `OpenDoc6` 预打开零件，否则静默返回 None；
+  2. 同心配合用圆柱面-面在本机不接受，改用**圆棱边-棱边**成功；
+  3. `FixComponent` 返回不可靠（记录为 False 但装配仍可解）；重合配合后轴向位置由求解得出，按实测记录；
+  4. `IConfiguration.AddExplodeStep2(0.08, 2, ...)` 请求 80 mm，实际移动 135.4 mm——SW 行为偏差已记录在报告 note，未强行对齐。
+- 未含：机械配合（齿轮/铰链）全行程、BOM 表、多件插装。
+
+## 附：第四轮——机械配合全行程与 BOM（2026-12-01）
+
+- **限位距离配合全行程**：`mate_travel.py` 在装配副本上，删除重合配合解锁轴向，创建限位距离配合（10–60mm）并驱动尺寸逐步回读。实测：20→60mm 五个区间**每步精确 10mm**、方向一致、末端干涉 0、重开 2 组件/1 配合组（`27-mate-travel/`）。已知偏差（如实记录）：首个大跳变命令延迟一步生效（首区间 −15mm 残余）；距离-位置映射存在 1.5mm 系统偏移（疑与端部倒角面相选择有关）；配合尺寸驱动需 `EditRebuild3` 并双次提交。
+- **装配 BOM 出图**：`assembly_drawing.py` 生成等轴测视图 + `InsertBomTable2` 明细表 + PDF（`28b-assembly-bom/`）。视图与表头（项目号/零件号）已渲染；**数据行填充与自动读表被运行时 `IBomTable` 接口阻塞**（Attach/GetRowCount 均报"找不到成员"），已列为待修复项，当前以 PDF 目检替代。
+- 装配侧本机会话坑补充：`AddComponent5` 需预打开零件；同心配合用棱边对；`EditDelete` 返回 None 但生效；配合特征名不可靠，需按 `MateGroup` 子树类型定位。
+- 版本 1.9.4；离线测试 71 项不变；新增脚本 3 个（build_assembly/mate_travel/assembly_drawing）。
+
 ## 版本说明
 
 版本号 1.9.3 仅表示上述代码修正与重新验证；不代表未执行项通过，也不改变各能力既有边界。
