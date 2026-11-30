@@ -3,7 +3,9 @@
 以下来自 SW2026 SP1.1 的样件实测。先核对当前机器的接口、模板与许可；通过范围和限制见 [运行验证](runtime-validation.md)。保存与绑定问题见 [API 排错](api-pitfalls.md)。
 
 
-GUI“工具 → 插件”激活 Simulation 后，通过 `GetAddInObject('SldWorks.Simulation')` 获取回调；注册表有项并不证明模块可算。本轮只验证单实体线弹性静力分析，不覆盖接触、疲劳、非线性、运动或流体。
+GUI“工具 → 插件”勾选 SOLIDWORKS Simulation（活动插件，建议同时勾启动）后，通过 `GetAddInObject('SldWorks.Simulation')` 获取回调。注意：仅 `LoadAddIn` 不能可靠注册；插件未注册时 `LoadAddIn` 返回 3（文件未找到）或 -1。注册后 `LoadAddIn(…\Simulation\cosworks.dll)` 返回 0 且 `GetAddInObject` 可用。`GetAddInObject` 的回调对象只在 dispid 99 的 `CosmosWorks` 属性上暴露真正的应用接口。
+
+**载荷幅值写入（1.9.3 实测）**：压力对象必须在 `PressureBeginEdit()` 会话内写入 `Value`，再 `PressureEndEdit()` 提交；会话外赋值静默无效。单位保持默认（`Unit=0` 即 Pa），写 `Value=压力MPa×1e6`。`PressureBeginEdit/EndEdit` 用原始 IDispatch 无参调用（`GetIDsOfNames` 按名解析），早期绑定包装的无参调用会报 `DISP_E_PARAMNOTOPTIONAL`。结果 `GetMinMaxDisplacement(3, 0, Nothing, 0)` 的 `Disp(3)` 为最大 URES，`NUnits=0` 时单位 mm（10MPa、AISI 1020、10×10×100mm 杆实测 0.0049857558 mm，解析 0.005 mm，差 0.285%）。`scripts/fea_static.py` 已封装该流程。
 
 本机 COM 有生成绑定与运行时 dispatch 不一致：回调的 `CosmosWorks`、`ICWPressure` 和 `ICWMesh` 用动态 Dispatch 后才能正确调用；`AddRestraint/AddPressure` 的实体数组用 `VT_ARRAY | VT_VARIANT`。不要对全部接口无差别改成动态调用，按实际 DISPID 和结果核对。动态 dispatch 的无参方法有时读取即执行，返回 int；只在返回 callable 时再次调用。
 

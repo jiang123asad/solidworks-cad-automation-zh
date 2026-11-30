@@ -44,14 +44,52 @@ class GearTests(unittest.TestCase):
                 self.assertAlmostEqual(min(arc_radii), scale*d['root_radius_mm'])
                 self.assertAlmostEqual(max(arc_radii), scale*d['tip_radius_mm'])
 
+    def test_spur_gear_zero_helix(self):
+        d = dimensions(GearSpec('helical', 2, 60, 28, 40, helix=0))
+        self.assertAlmostEqual(d['pitch_radius_mm'], 60)
+        self.assertAlmostEqual(d['tip_radius_mm'], 62)
+        self.assertAlmostEqual(d['root_radius_mm'], 57.5)
+        self.assertEqual(d['twist_deg'], 0)
+        d15 = dimensions(GearSpec('helical', 2, 15, 32, 14, helix=0))
+        self.assertAlmostEqual(d15['pitch_radius_mm'], 15)
+        self.assertLess(d15['base_radius_mm'], d15['root_radius_mm'] + 2)  # 薄齿根走直线过渡
+
     def test_rejects_impossible_or_unsupported_geometry(self):
         for s in (GearSpec('bevel', 3, 20, 30, 12, mate_teeth=40),
                   GearSpec('bevel', 3, 20, 16, 48, mate_teeth=40),
-                  GearSpec('helical', 2.5, 24, 20, 25),
+                  GearSpec('helical', 2.5, 24, 20, 25, helix=3),
                   GearSpec('helical', 1, 18, 36, 4, helix=30),
-                  GearSpec('helical', float('nan'), 24, 20, 25, helix=20)):
+                  GearSpec('helical', float('nan'), 24, 20, 25, helix=20),
+                  GearSpec('helical', 2, 10, 20, 8, helix=0),
+                  GearSpec('helical', 2, 97, 20, 8, helix=0)):
             with self.subTest(s=s), self.assertRaises(ValueError):
                 dimensions(s)
+
+    def test_gear_web_spec_validation(self):
+        from types import SimpleNamespace as NS
+        from build_gear import web_spec
+        spec = GearSpec('helical', 2, 60, 28, 40, helix=0)
+        d = dimensions(spec)
+        blank = NS(hub_diameter=0, hub_length=0, hole_count=0, hole_circle=0,
+                   hole_diameter=0, chamfer=0)
+        self.assertIsNone(web_spec(blank, spec, d))
+        good = NS(hub_diameter=70, hub_length=10, hole_count=6, hole_circle=93,
+                  hole_diameter=14, chamfer=0.5)
+        w = web_spec(good, spec, d)
+        self.assertEqual(w['hub'], dict(diameter=70, length=10))
+        self.assertEqual(w['holes']['count'], 6)
+        self.assertEqual(w['chamfer'], 0.5)
+        for bad in (NS(**{**vars(blank), 'hub_diameter': 70}),
+                    NS(**{**vars(blank), 'hub_diameter': 30, 'hub_length': 10}),
+                    NS(**{**vars(blank), 'hub_diameter': 70, 'hub_length': 10, 'hole_count': 2,
+                          'hole_circle': 93, 'hole_diameter': 14}),
+                    NS(**{**vars(blank), 'hub_diameter': 70, 'hub_length': 10, 'hole_count': 6,
+                          'hole_circle': 60, 'hole_diameter': 14}),
+                    NS(**{**vars(blank), 'hub_diameter': 70, 'hub_length': 10, 'hole_count': 6,
+                          'hole_circle': 93, 'hole_diameter': 40}),
+                    NS(**{**vars(blank), 'hub_diameter': 70, 'hub_length': 10, 'chamfer': 9})):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                web_spec(bad, spec, d)
 
     def test_chinese_plan_and_review_boundary(self):
         with tempfile.TemporaryDirectory() as folder:

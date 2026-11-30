@@ -132,7 +132,7 @@ def make(sw, path, spec):
         swlib.save_as(doc, path)
         return result
     finally:
-        sw.CloseDoc(doc.GetTitle())
+        sw.CloseDoc(swlib.title(doc))
 
 
 def build(spec, out, *, drawing_intake=None):
@@ -154,7 +154,7 @@ def build(spec, out, *, drawing_intake=None):
             restore = previous if previous and Path(previous).is_dir() else str(out.parent)
             if not sw.SetCurrentWorkingDirectory(restore):
                 print('警告：未能恢复 SolidWorks 工作目录', file=sys.stderr)
-        report = dict(spec=spec, sw_revision=sw.RevisionNumber(), creation=created, native_reopen=reopened)
+        report = dict(spec=spec, sw_revision=swlib.revision(sw), creation=created, native_reopen=reopened)
         if drawing_intake is not None:
             report['drawing_intake'] = drawing_intake
         (stage/names[1]).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')

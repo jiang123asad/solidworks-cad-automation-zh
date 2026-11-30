@@ -96,7 +96,7 @@ def run(path,out):
         restore = previous if previous and Path(previous).is_dir() else str(path.parent)
         if not sw.SetCurrentWorkingDirectory(restore):
             print('警告：未能恢复 SolidWorks 工作目录',file=sys.stderr)
-    result['sw_revision'] = sw.RevisionNumber()
+    result['sw_revision'] = swlib.revision(sw)
     with staged_file(out/'assembly-check.json') as result_file:
         result_file.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
 

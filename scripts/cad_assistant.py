@@ -13,7 +13,8 @@ import sys
 import tempfile
 import uuid
 
-from build_gear import add_options as add_gear_options, output_names as gear_outputs, spec_from as gear_spec
+from build_gear import (add_options as add_gear_options, output_names as gear_outputs,
+                       spec_from as gear_spec, web_spec as gear_web_spec)
 from build_plate import add_options as add_plate_options, specification as plate_specification
 from drawing_intake import OUTPUTS as intake_outputs, read_intake
 from plate_drawing import expected as drawing_dimensions, read_spec as plate_drawing_spec
@@ -129,6 +130,13 @@ def build_plan(args):
             command += [str(ROOT/'scripts/build_gear.py'), spec.kind, '--out', str(out)]
             for key in ('module', 'teeth', 'width', 'bore', 'pressure', 'helix', 'mate_teeth'):
                 command += ['--' + key.replace('_', '-'), str(getattr(spec, key))]
+            web = gear_web_spec(args, spec, geometry['dimensions'])
+            if web:
+                geometry['web'] = web
+                for key in ('hub_diameter', 'hub_length', 'hole_count', 'hole_circle',
+                            'hole_diameter', 'chamfer', 'recess_diameter', 'recess_depth',
+                            'hub_bolt_count', 'hub_bolt_circle', 'hub_bolt_diameter'):
+                    command += ['--' + key.replace('_', '-'), str(getattr(args, key))]
             command += [flag for flag, enabled in (('--step', args.step), ('--preview', args.preview)) if enabled]
             outputs = [out/name for name in gear_outputs(spec, args)]
             limit = '新建单件几何演示模型；原生重开与齿形端面、齿宽、轴孔回读，不作为制造或啮合验收。'
@@ -474,7 +482,7 @@ def parser():
         ('export',['导出'],'导出中性格式'),
         ('chamfer',['倒角'],'两端外圆边倒角'),
         ('cone',['密封锥'],'指定端密封锥'),
-        ('gear',['齿轮'],'生成外斜齿轮或 90° 直齿锥齿轮的演示零件'),
+        ('gear',['齿轮'],'生成外斜/直齿圆柱齿轮或 90° 直齿锥齿轮的演示零件'),
         ('spline',['花键'],'生成外直齿渐开线花键轴演示零件'),
         ('plate',['板件'],'新建可编辑的矩形板和圆形通孔'),
         ('plate-drawing',['板件出图'],'A3 通孔板三视图、尺寸和 PDF'),

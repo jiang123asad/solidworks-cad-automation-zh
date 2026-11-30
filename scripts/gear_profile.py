@@ -18,8 +18,8 @@ class GearSpec:
 def dimensions(s):
     if s.kind not in ('helical', 'bevel'):
         raise ValueError('齿轮类型必须是 helical 或 bevel')
-    if type(s.teeth) is not int or not 18 <= s.teeth <= 48:
-        raise ValueError('演示建模范围：齿数 18–48')
+    if type(s.teeth) is not int or not 12 <= s.teeth <= 96:
+        raise ValueError('演示建模范围：齿数 12–96')
     for key, value, lo, hi in (
         ('模数', s.module, 1, 6), ('齿宽', s.width, 3, 36),
         ('轴孔直径', s.bore, 2, 230), ('压力角', s.pressure, 20, 25),
@@ -34,8 +34,8 @@ def dimensions(s):
     cone_distance = None
     scale = 1.0
     if s.kind == 'helical':
-        if not math.isfinite(s.helix) or not 5 <= abs(s.helix) <= 30 or s.mate_teeth:
-            raise ValueError('斜齿轮螺旋角绝对值须在 5–30 度，不填配对齿数')
+        if not math.isfinite(s.helix) or abs(s.helix) > 30 or 0 < abs(s.helix) < 5 or s.mate_teeth:
+            raise ValueError('直齿填螺旋角 0；斜齿轮螺旋角绝对值须在 5–30 度；不填配对齿数')
         rp = s.module * s.teeth / (2 * math.cos(beta))
         alpha = math.atan(math.tan(math.radians(s.pressure)) / math.cos(beta))
         twist = axial * math.tan(beta) / rp

@@ -18,8 +18,19 @@ def add_options(parser):
     parser.add_argument('--width', type=float, required=True, help='斜齿轴向齿宽 / 锥齿沿节锥母线齿宽，mm')
     parser.add_argument('--bore', type=float, required=True, help='贯通轴孔直径，mm')
     parser.add_argument('--pressure', type=float, default=20, help='压力角，度；默认 20')
-    parser.add_argument('--helix', type=float, default=0, help='斜齿带符号的螺旋角，度')
+    parser.add_argument('--helix', type=float, default=0, help='斜齿带符号的螺旋角，度；直齿填 0')
     parser.add_argument('--mate-teeth', type=int, default=0, help='直齿锥的配对齿数；只生成当前单件')
+    parser.add_argument('--hub-diameter', type=float, default=0, help='背面轮毂外径 mm；0 表示无轮毂')
+    parser.add_argument('--hub-length', type=float, default=0, help='轮毂背面凸出长度 mm；与轮毂外径同时给出')
+    parser.add_argument('--hole-count', type=int, default=0, help='辐板减重孔数量 3–12；0 表示无')
+    parser.add_argument('--hole-circle', type=float, default=0, help='减重孔分布圆直径 mm')
+    parser.add_argument('--hole-diameter', type=float, default=0, help='减重孔直径 mm')
+    parser.add_argument('--chamfer', type=float, default=0, help='轴孔两端与轮毂外缘倒角宽 mm（45°）；0 表示无')
+    parser.add_argument('--recess-diameter', type=float, default=0, help='正面环形凹腔直径 mm；0 表示无')
+    parser.add_argument('--recess-depth', type=float, default=0, help='凹腔深度 mm；与直径同时给出')
+    parser.add_argument('--hub-bolt-count', type=int, default=0, help='轮毂安装孔数量 3–12；0 表示无')
+    parser.add_argument('--hub-bolt-circle', type=float, default=0, help='轮毂安装孔分布圆直径 mm')
+    parser.add_argument('--hub-bolt-diameter', type=float, default=0, help='轮毂安装孔直径 mm')
     parser.add_argument('--step', action='store_true', help='同时导出 STEP')
     parser.add_argument('--preview', action='store_true', help='同时保存等轴 PNG，需要 Pillow')
 
@@ -33,6 +44,77 @@ def spec_from(args):
 def output_names(spec, args):
     return ([spec.kind + '.SLDPRT'] + ([spec.kind + '.step'] if args.step else [])
             + ([spec.kind + '.png'] if args.preview else []) + ['gear-report.json'])
+
+
+def web_spec(args, spec, d):
+    """轮毂/减重孔/倒角的外挂结构参数；全部为 0 时返回 None（保持原纯齿体行为）。"""
+    def num(name):
+        value = getattr(args, name, 0) or 0
+        if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+            raise ValueError(name + ' 须为非负有限数值')
+        return value
+    hub_d, hub_l = num('hub_diameter'), num('hub_length')
+    count, circle, hole_d = int(num('hole_count')), num('hole_circle'), num('hole_diameter')
+    chamfer = num('chamfer')
+    recess_d, recess_h = num('recess_diameter'), num('recess_depth')
+    bolt_n = int(num('hub_bolt_count'))
+    bolt_circle, bolt_d = num('hub_bolt_circle'), num('hub_bolt_diameter')
+    if bool(hub_d) != bool(hub_l):
+        raise ValueError('轮毂外径与轮毂长度须同时给出或同时为 0')
+    if bool(recess_d) != bool(recess_h):
+        raise ValueError('凹腔直径与深度须同时给出或同时为 0')
+    if bool(bolt_n) != bool(bolt_circle) or (bolt_n and not bolt_d) or (bolt_d and not bolt_n):
+        raise ValueError('轮毂安装孔的数量/分布圆/孔径须同时给出或同时为 0')
+    if not (hub_d or count or chamfer or recess_d or bolt_n):
+        return None
+    root = d['root_radius_mm']
+    if hub_d:
+        if not (spec.bore + 4 <= hub_d <= 2 * root - 4):
+            raise ValueError('轮毂外径须大于轴孔并小于齿根圆（各留 4 mm）')
+        if not 1 <= hub_l <= 60:
+            raise ValueError('轮毂长度须在 1–60 mm')
+    if count:
+        if not 3 <= count <= 12:
+            raise ValueError('减重孔数须在 3–12')
+        if not (circle and hole_d):
+            raise ValueError('减重孔须同时给出分布圆直径与孔直径')
+        if not 2 <= hole_d <= 40:
+            raise ValueError('减重孔直径须在 2–40 mm')
+        ring = circle / 2
+        inner = hub_d / 2 if hub_d else spec.bore / 2
+        if ring - hole_d / 2 < inner + 2:
+            raise ValueError('减重孔与轮毂/轴孔间须留至少 2 mm')
+        if ring + hole_d / 2 > root - 2:
+            raise ValueError('减重孔与齿根间须留至少 2 mm')
+        if 2 * ring * math.sin(math.pi / count) < hole_d + 2:
+            raise ValueError('减重孔彼此间须留至少 2 mm')
+    if chamfer and not 0.2 <= chamfer <= 5:
+        raise ValueError('倒角宽须在 0.2–5 mm')
+    if recess_d:
+        if not (spec.bore + 4 <= recess_d <= 2 * root - 4):
+            raise ValueError('凹腔直径须大于轴孔并小于齿根圆（各留 4 mm）')
+        if not 0.5 <= recess_h <= d['axial_width_mm'] - 1:
+            raise ValueError('凹腔深度须在 0.5 mm 与小齿宽-1 mm 之间')
+    if bolt_n:
+        if not hub_d:
+            raise ValueError('轮毂安装孔需要同时给轮毂外径与长度')
+        if not 3 <= bolt_n <= 12:
+            raise ValueError('轮毂安装孔数须在 3–12')
+        if not 2 <= bolt_d <= 20:
+            raise ValueError('轮毂安装孔直径须在 2–20 mm')
+        ring = bolt_circle / 2
+        if ring - bolt_d / 2 < spec.bore / 2 + 2:
+            raise ValueError('安装孔与轴孔间须留至少 2 mm')
+        if ring + bolt_d / 2 > hub_d / 2 - 2:
+            raise ValueError('安装孔与轮毂外缘间须留至少 2 mm')
+        if 2 * ring * math.sin(math.pi / bolt_n) < bolt_d + 2:
+            raise ValueError('安装孔彼此间须留至少 2 mm')
+    return dict(hub=dict(diameter=hub_d, length=hub_l) if hub_d else None,
+                holes=dict(count=count, circle_diameter=circle, diameter=hole_d) if count else None,
+                chamfer=chamfer,
+                recess=dict(diameter=recess_d, depth=recess_h) if recess_d else None,
+                hub_bolts=dict(count=bolt_n, circle_diameter=bolt_circle,
+                               diameter=bolt_d) if bolt_n else None)
 
 
 def require(ok, message):
@@ -165,24 +247,29 @@ def twist_sweep(doc, profile, d):
     return feature
 
 
-def verify(raw, spec, d):
+def verify(raw, spec, d, web=None):
     doc = swlib.model(raw)
     require(doc.ForceRebuild3(False), 'SolidWorks 重建失败')
     bodies = swlib.bodies(raw)
     require(len(bodies) == 1, f'预期 1 个实体，实际 {len(bodies)}')
-    for name in ('Gear_Twist' if spec.kind == 'helical' else 'Gear_Loft', 'Gear_Bore'):
+    feature_names = ['Gear_Twist' if spec.kind == 'helical' else 'Gear_Loft', 'Gear_Bore']
+    if web:
+        feature_names += [n for n in ('Gear_Hub', 'Gear_Holes', 'Gear_Recess', 'Gear_HubBolts')
+                          if swlib.find_feature(doc, n) is not None]
+    for name in feature_names:
         feature = swlib.find_feature(doc, name)
         require(feature is not None, '缺少特征：' + name)
         result = feature.GetErrorCode2(False)
         require((result[0] if isinstance(result, tuple) else result) == 0, f'{name} 错误：{result}')
 
     expected_z = d['axial_width_mm']
+    hub_len = web['hub']['length'] if web and web['hub'] else 0.0
     low = bodies[0].GetExtremePoint(0., 0., -1., 0., 0., 0.)
     high = bodies[0].GetExtremePoint(0., 0., 1., 0., 0., 0.)
     require(low[0] and high[0], '无法读取实体轴向极值')
     z_min, z_max = low[3] * 1000, high[3] * 1000
-    require(abs(z_min) < .002 and abs(z_max - expected_z) < .002,
-            f'轴向齿宽回读不符：{z_min:g} 到 {z_max:g}，预期 0 到 {expected_z:g} mm')
+    require(abs(z_min + hub_len) < .002 and abs(z_max - expected_z) < .002,
+            f'轴向范围回读不符：{z_min:g} 到 {z_max:g}，预期 {-hub_len:g} 到 {expected_z:g} mm')
     bore, bore_rims = [], []
     for face in swlib.faces(bodies[0]):
         cyl = swlib.cyl_of(face)
@@ -200,7 +287,10 @@ def verify(raw, spec, d):
                         rims.append(endpoints[0][2] * 1000)
             bore.append(cyl[6] * 2)
             bore_rims.extend(rims)
-    require(bore_rims and abs(min(bore_rims) - z_min) < .002 and abs(max(bore_rims) - z_max) < .002,
+    chamfer_w = web['chamfer'] if web else 0
+    bore_top = z_max - (web['recess']['depth'] if web and web.get('recess') else 0)
+    require(bore_rims and abs(min(bore_rims) - (z_min + chamfer_w)) < .002
+            and abs(max(bore_rims) - (bore_top - chamfer_w)) < .002,
             f'中心轴孔圆柱数={len(bore)}，圆边位置={bore_rims}，未验证贯通')
 
     # Verify tooth count and angular phase at both end faces from tooth tip arcs.
@@ -238,11 +328,75 @@ def verify(raw, spec, d):
                            measured_phase_deg=angle + math.degrees(sum(phases) / len(phases)),
                            expected_phase_deg=angle))
     longitudinal = verify_tooth_lines(outer_edges, spec, d)
+    web_checks = None
+    if web:
+        web_checks = {}
+        if web['hub']:
+            hd, hl = web['hub']['diameter'], web['hub']['length']
+            spans = []
+            for face in swlib.faces(bodies[0]):
+                cyl = swlib.cyl_of(face)
+                if (cyl and abs(cyl[5]) > .9999 and math.hypot(*cyl[:2]) < .002
+                        and abs(cyl[6] * 2 - hd) < .01):
+                    fb = [v * 1000 for v in face.GetBox()]
+                    spans.append((round(fb[2], 3), round(fb[5], 3)))
+            require(spans and min(s[0] for s in spans) < -hl + chamfer_w + .02
+                    and max(s[1] for s in spans) < .02, f'轮毂外圆回读不符：{spans}')
+            web_checks['hub'] = dict(diameter_mm=hd, length_mm=hl, cylinder_spans_z_mm=sorted(spans))
+        if web['holes']:
+            h = web['holes']
+            angles = []
+            for face in swlib.faces(bodies[0]):
+                cyl = swlib.cyl_of(face)
+                if not cyl or abs(cyl[5]) < .9999 or abs(cyl[6] * 2 - h['diameter']) > .01:
+                    continue
+                ring_r = math.hypot(cyl[0], cyl[1])
+                if abs(ring_r - h['circle_diameter'] / 2) < .02:
+                    angles.append(math.degrees(math.atan2(cyl[1], cyl[0])) % 360)
+            require(len(angles) == h['count'], f'减重孔圆柱数 {len(angles)}，预期 {h["count"]}')
+            angles.sort()
+            step = 360.0 / h['count']
+            offsets = [math.remainder(a - angles[0], step) for a in angles]
+            require(max(abs(o) for o in offsets) < .1, '减重孔角度分布不均匀')
+            web_checks['holes'] = dict(count=len(angles), diameter_mm=h['diameter'],
+                                       circle_diameter_mm=h['circle_diameter'],
+                                       angles_deg=[round(a, 3) for a in angles])
+        if web.get('recess'):
+            rd, rh = web['recess']['diameter'], web['recess']['depth']
+            spans_r = []
+            for face in swlib.faces(bodies[0]):
+                cyl = swlib.cyl_of(face)
+                if (cyl and abs(cyl[5]) > .9999 and math.hypot(*cyl[:2]) < .002
+                        and abs(cyl[6] * 2 - rd) < .01):
+                    fb = [v * 1000 for v in face.GetBox()]
+                    spans_r.append((round(fb[2], 3), round(fb[5], 3)))
+            require(spans_r and any(abs(s[0] - (z_max - rh)) < .02 and abs(s[1] - z_max) < .02
+                                    for s in spans_r), f'凹腔侧壁回读不符：{spans_r}')
+            web_checks['recess'] = dict(diameter_mm=rd, depth_mm=rh,
+                                        cylinder_spans_z_mm=spans_r)
+        if web.get('hub_bolts'):
+            b = web['hub_bolts']
+            angles_b = []
+            for face in swlib.faces(bodies[0]):
+                cyl = swlib.cyl_of(face)
+                if not cyl or abs(cyl[5]) < .9999 or abs(cyl[6] * 2 - b['diameter']) > .01:
+                    continue
+                if abs(math.hypot(cyl[0], cyl[1]) - b['circle_diameter'] / 2) < .02:
+                    angles_b.append(math.degrees(math.atan2(cyl[1], cyl[0])) % 360)
+            require(len(angles_b) == b['count'], f'安装孔圆柱数 {len(angles_b)}，预期 {b["count"]}')
+            web_checks['hub_bolts'] = dict(count=len(angles_b), diameter_mm=b['diameter'],
+                                           circle_diameter_mm=b['circle_diameter'],
+                                           angles_deg=[round(a, 3) for a in sorted(angles_b)])
+        if web['chamfer']:
+            web_checks['chamfer'] = dict(width_mm=web['chamfer'], angle_deg=45)
     volume = swlib.total_volume(raw)
     require(math.isfinite(volume) and volume > 0, '实体体积无效')
-    return dict(bodies=1, volume_mm3=volume, bore_mm=bore[0],
-                axial_width_mm=z_max-z_min, end_faces=checks, tooth_lines=longitudinal,
-                feature_errors=0)
+    evidence = dict(bodies=1, volume_mm3=volume, bore_mm=bore[0],
+                    axial_width_mm=z_max-z_min, end_faces=checks, tooth_lines=longitudinal,
+                    feature_errors=0)
+    if web_checks is not None:
+        evidence['web'] = web_checks
+    return evidence
 
 
 def verify_tooth_lines(edges, spec, d):
@@ -297,7 +451,7 @@ def verify_tooth_lines(edges, spec, d):
                 max_radius_error_mm=radial_error, max_phase_error_deg=math.degrees(angle_error))
 
 
-def make(sw, native, spec, d):
+def make(sw, native, spec, d, web=None):
     raw = swlib.new_part(sw)
     doc = swlib.model(raw)
     try:
@@ -331,6 +485,30 @@ def make(sw, native, spec, d):
             doc.BlankRefGeom()
         doc.ClearSelection2(True)
 
+        web_evidence = {}
+        if web and web['hub']:
+            hub_d, hub_l = web['hub']['diameter'], web['hub']['length']
+
+            def draw_hub(manager, tf):
+                require(manager.CreateCircleByRadius(*tf((0, 0)), hub_d / 2000) is not None,
+                        '轮毂轮廓草图失败')
+
+            hub_profile = section(sw, doc, base, 0., 'Gear_Hub_Profile', draw_hub)
+            doc.ClearSelection2(True)
+            require(hub_profile.Select2(False, 0), '无法选择轮毂轮廓')
+            before = swlib.total_volume(raw)
+            f = doc.FeatureManager.FeatureExtrusion2(True, False, True, 0, 0, hub_l / 1000, 0.,
+                False, False, False, False, 0., 0., False, False, False, False, True, True,
+                True, 0, 0., False)
+            doc.ClearSelection2(True)
+            require(f is not None, '轮毂凸台未创建')
+            wrap('IFeature', f).Name = 'Gear_Hub'
+            added = swlib.total_volume(raw) - before
+            ideal_add = math.pi * (hub_d / 2) ** 2 * hub_l
+            require(math.isclose(added, ideal_add, rel_tol=1e-4),
+                    f'轮毂加料 {added:g} mm³ 与理论圆盘 {ideal_add:g} mm³ 不符')
+            web_evidence['hub_add_mm3'] = added
+
         def draw_bore(manager, tf):
             require(manager.CreateCircleByRadius(*tf((0, 0)), spec.bore / 2000) is not None,
                     '轴孔圆草图失败')
@@ -339,27 +517,163 @@ def make(sw, native, spec, d):
         doc.ClearSelection2(True)
         require(bore_profile.Select2(False, 0), '选择轴孔草图失败')
         before = swlib.total_volume(raw)
-        f = doc.FeatureManager.FeatureCut4(True, False, True, 9, 0, .01, .01, False, False,
+        # 有轮毂时轴孔要双向贯穿（Sd=False 才启用 T2），否则单向贯穿即可。
+        sd_flag = not bool(web and web['hub'])
+        f = doc.FeatureManager.FeatureCut4(sd_flag, False, True, 9, 9 if not sd_flag else 0,
+            .01, .01, False, False,
             False, False, 0., 0., False, False, False, False, False, True, True, False, False,
             False, 0, 0., False, True)
         require(f is not None, '贯通轴孔切除未创建')
         wrap('IFeature', f).Name = 'Gear_Bore'
         doc.ClearSelection2(True)
         volume_removed = before - swlib.total_volume(raw)
-        ideal = math.pi * (spec.bore / 2)**2 * d['axial_width_mm']
+        bore_length = d['axial_width_mm'] + (web['hub']['length'] if web and web['hub'] else 0)
+        ideal = math.pi * (spec.bore / 2)**2 * bore_length
         require(math.isclose(volume_removed, ideal, rel_tol=1e-4),
                 f'轴孔去料量 {volume_removed:g} mm³ 不等于贯通圆柱 {ideal:g} mm³')
-        evidence = verify(raw, spec, d)
+
+        if web and web['holes']:
+            count_h = web['holes']['count']
+            ring_h = web['holes']['circle_diameter'] / 2
+            diam_h = web['holes']['diameter']
+
+            def draw_holes(manager, tf):
+                for i in range(count_h):
+                    angle = 2 * math.pi * i / count_h
+                    require(manager.CreateCircleByRadius(
+                        *tf((ring_h * math.cos(angle), ring_h * math.sin(angle))),
+                        diam_h / 2000) is not None, f'减重孔 {i + 1} 草图失败')
+
+            hole_profile = section(sw, doc, base, 0., 'Gear_Holes_Profile', draw_holes)
+            doc.ClearSelection2(True)
+            require(hole_profile.Select2(False, 0), '无法选择减重孔轮廓')
+            before = swlib.total_volume(raw)
+            f = doc.FeatureManager.FeatureCut4(True, False, True, 9, 0, .01, .01, False, False,
+                False, False, 0., 0., False, False, False, False, False, True, True, False,
+                False, False, 0, 0., False, True)
+            doc.ClearSelection2(True)
+            require(f is not None, '减重孔切除未创建')
+            wrap('IFeature', f).Name = 'Gear_Holes'
+            removed = before - swlib.total_volume(raw)
+            ideal_remove = count_h * math.pi * (diam_h / 2) ** 2 * d['axial_width_mm']
+            require(math.isclose(removed, ideal_remove, rel_tol=1e-4),
+                    f'减重孔去料 {removed:g} mm³ 与理论 {ideal_remove:g} mm³ 不符')
+            web_evidence['holes_removed_mm3'] = removed
+
+        if web and web['hub_bolts']:
+            bolt = web['hub_bolts']
+            hub_len_b = web['hub']['length'] if web['hub'] else 0.0
+
+            def draw_hub_bolts(manager, tf):
+                for i in range(bolt['count']):
+                    angle = 2 * math.pi * i / bolt['count']
+                    require(manager.CreateCircleByRadius(
+                        *tf((bolt['circle_diameter'] / 2 * math.cos(angle),
+                             bolt['circle_diameter'] / 2 * math.sin(angle))),
+                        bolt['diameter'] / 2000) is not None, f'安装孔 {i + 1} 草图失败')
+
+            bolt_profile = section(sw, doc, base, 0., 'Gear_HubBolts_Profile', draw_hub_bolts)
+            before = swlib.total_volume(raw)
+            f = None
+            for sd_, flip_, dir_, t1_, t2_ in ((False, False, True, 9, 9), (True, False, True, 9, 0),
+                                               (False, False, False, 9, 9), (True, True, True, 9, 0)):
+                doc.ClearSelection2(True)
+                if not bolt_profile.Select2(False, 0):
+                    raise RuntimeError('无法选择安装孔轮廓')
+                f = doc.FeatureManager.FeatureCut4(sd_, flip_, dir_, t1_, t2_, .01, .01,
+                    False, False, False, False, 0., 0., False, False, False, False, False,
+                    True, True, False, False, False, 0, 0., False, True)
+                doc.ClearSelection2(True)
+                if f is not None:
+                    break
+            doc.ClearSelection2(True)
+            require(f is not None, '轮毂安装孔切除未创建')
+            wrap('IFeature', f).Name = 'Gear_HubBolts'
+            removed = before - swlib.total_volume(raw)
+            ideal_remove = (bolt['count'] * math.pi * (bolt['diameter'] / 2) ** 2
+                            * (d['axial_width_mm'] + hub_len_b))
+            require(math.isclose(removed, ideal_remove, rel_tol=1e-4),
+                    f'安装孔去料 {removed:g} mm³ 与理论 {ideal_remove:g} mm³ 不符')
+            web_evidence['hub_bolts_removed_mm3'] = removed
+
+        if web and web['recess']:
+            recess_d, recess_h = web['recess']['diameter'], web['recess']['depth']
+            top_plane = offset_plane(doc, base, d['axial_width_mm'], 'Gear_Recess_Plane')
+
+            def draw_recess(manager, tf):
+                require(manager.CreateCircleByRadius(*tf((0, 0)), recess_d / 2000) is not None,
+                        '凹腔轮廓草图失败')
+
+            recess_profile = section(sw, doc, top_plane, d['axial_width_mm'],
+                                     'Gear_Recess_Profile', draw_recess)
+            doc.ClearSelection2(True)
+            require(recess_profile.Select2(False, 0), '无法选择凹腔轮廓')
+            before = swlib.total_volume(raw)
+            # 顶部偏移平面上的盲切：Dir=False 朝向实体（实测组合）。
+            f = doc.FeatureManager.FeatureCut4(True, False, False, 0, 0, recess_h / 1000, .01,
+                False, False, False, False, 0., 0., False, False, False, False, False, True,
+                True, False, False, False, 0, 0., False, True)
+            doc.ClearSelection2(True)
+            require(f is not None, '凹腔切除未创建')
+            wrap('IFeature', f).Name = 'Gear_Recess'
+            removed = before - swlib.total_volume(raw)
+            ideal_remove = math.pi * ((recess_d / 2) ** 2 - (spec.bore / 2) ** 2) * recess_h
+            require(math.isclose(removed, ideal_remove, rel_tol=1e-4),
+                    f'凹腔去料 {removed:g} mm³ 与理论 {ideal_remove:g} mm³ 不符')
+            web_evidence['recess_removed_mm3'] = removed
+            doc.ClearSelection2(True)
+            require(top_plane.Select2(False, 0), '隐藏凹腔基准面失败')
+            doc.BlankRefGeom()
+            doc.ClearSelection2(True)
+
+        if web and web['chamfer']:
+            width_c = web['chamfer']
+            z_hi = d['axial_width_mm']
+            if web and web.get('recess'):
+                z_hi = d['axial_width_mm'] - web['recess']['depth']
+            z_lo = -(web['hub']['length'] if web and web['hub'] else 0.0)
+            targets = [(spec.bore / 2, z_lo), (spec.bore / 2, z_hi)]
+            if web['hub']:
+                targets.append((web['hub']['diameter'] / 2, z_lo))
+            removed_chamfer = 0.0
+            for i, (r_target, z_target) in enumerate(targets):
+                body, _ = swlib.main_body(raw)
+                edge = None
+                for candidate in swlib.edges(body):
+                    c = swlib.circle_of(candidate)
+                    if (c and abs(c[5]) > .9999 and abs(c[6] - r_target) < .01
+                            and abs(c[2] - z_target) < .01):
+                        edge = candidate
+                        break
+                require(edge is not None, f'倒角目标边 r={r_target:g} z={z_target:g} 未找到')
+                doc.ClearSelection2(True)
+                require(swlib.select(edge), '倒角边选择失败')
+                before = swlib.total_volume(raw)
+                f = doc.FeatureManager.InsertFeatureChamfer(
+                    4, 1, width_c / 1000, math.radians(45), 0., 0., 0., 0.)
+                doc.ClearSelection2(True)
+                require(f is not None and doc.ForceRebuild3(False), '倒角特征失败')
+                after = swlib.total_volume(raw)
+                require(after < before - 1e-6, f'倒角 {i + 1} 未产生去料')
+                wrap('IFeature', f).Name = f'Gear_Chamfer_{i + 1}'
+                removed_chamfer += before - after
+            web_evidence['chamfer_removed_mm3'] = removed_chamfer
+
+        evidence = verify(raw, spec, d, web)
+        if web and web_evidence:
+            evidence.setdefault('web', {})
+            evidence['web'].update({k: v for k, v in web_evidence.items()})
         doc.ShowNamedView2('*Isometric', 7)
         doc.ViewZoomtofit2()
         swlib.save_as(doc, native)
         return dict(**evidence, bore_removal_mm3=volume_removed, expected_bore_removal_mm3=ideal)
     finally:
-        sw.CloseDoc(doc.GetTitle())
+        sw.CloseDoc(swlib.title(doc))
 
 
 def build(spec, args, out):
     d = dimensions(spec)
+    web = web_spec(args, spec, d)
     if out.exists():
         raise FileExistsError('请使用尚不存在的输出目录：' + str(out))
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -371,9 +685,9 @@ def build(spec, args, out):
     try:
         native = stage / names[0]
         try:
-            built = make(sw, native, spec, d)
+            built = make(sw, native, spec, d, web)
             with swlib.owned_doc(sw, native) as raw:
-                saved = verify(raw, spec, d)
+                saved = verify(raw, spec, d, web)
                 require(math.isclose(built['volume_mm3'], saved['volume_mm3'], rel_tol=1e-7),
                         '原生保存重开后体积变化')
                 doc = swlib.model(raw)
@@ -387,8 +701,10 @@ def build(spec, args, out):
             restore = previous if previous and Path(previous).is_dir() else str(out.parent)
             if not sw.SetCurrentWorkingDirectory(restore):
                 print('警告：未能恢复 SolidWorks 工作目录', file=sys.stderr)
-        info = dict(**summary(spec), sw_revision=sw.RevisionNumber(), creation=built, native_reopen=saved,
+        info = dict(**summary(spec), sw_revision=swlib.revision(sw), creation=built, native_reopen=saved,
                     live_check='pass', step_check='只保存' if args.step else None, files=names)
+        if web:
+            info['web_spec'] = web
         (stage / names[-1]).write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding='utf-8')
         require(all((stage / n).stat().st_size > 0 for n in names), '发现空输出文件')
         # The SW process can retain its open/export directory. Publish from a

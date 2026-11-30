@@ -85,10 +85,10 @@
     },
     {
       "id": "gear",
-      "name": "外斜齿轮与 90° 直齿锥齿轮",
+      "name": "外斜/直齿圆柱齿轮与 90° 直齿锥齿轮",
       "status": "样件已实测",
       "delivery": "本地 CLI / 中文菜单",
-      "limitation": "新建单件演示零件；近似齿廓，不验收真实啮合或制造",
+      "limitation": "新建单件演示零件；齿数 12–96，直齿填螺旋角 0；可选轮毂/减重孔/倒角；无变位/根切修正与真实啮合验收",
       "reference": "references/gears.md"
     },
     {
@@ -126,9 +126,9 @@
     {
       "id": "simulation",
       "name": "基础静力",
-      "status": "部分通过",
-      "delivery": "参考配方",
-      "limitation": "求解/位移回读通过；云图后续操作崩溃，未完成收敛",
+      "status": "样件已实测（单实体静力闭环）",
+      "delivery": "scripts/fea_static.py",
+      "limitation": "单实体线弹性静力：端面约束+端面压力，载荷幅值可写；位移与解析对照 0.285%；不含接触/疲劳/非线性/运动",
       "reference": "references/simulation.md"
     },
     {
@@ -146,6 +146,38 @@
       "delivery": "无执行接口",
       "limitation": "未验证 Motion/Flow/CAM/Routing/PDM 的计算和许可",
       "reference": "references/simulation.md"
+    },
+    {
+      "id": "shaft",
+      "name": "阶梯轴（轴系）",
+      "status": "样件已实测",
+      "delivery": "scripts/build_shaft.py",
+      "limitation": "2–12 段堆叠+两端倒角；无键槽/螺纹/热处理验收",
+      "reference": "SKILL.md"
+    },
+    {
+      "id": "flange",
+      "name": "法兰（盘类）",
+      "status": "样件已实测",
+      "delivery": "scripts/build_flange.py",
+      "limitation": "盘+轮毂+轴孔+螺栓孔圈+倒角；无密封面/公差验收",
+      "reference": "SKILL.md"
+    },
+    {
+      "id": "bracket",
+      "name": "L 形支架",
+      "status": "样件已实测",
+      "delivery": "scripts/build_bracket.py",
+      "limitation": "固定孔位模式（底板 2 孔+立板 2 孔）；无筋/拔模验收",
+      "reference": "SKILL.md"
+    },
+    {
+      "id": "part-drawing",
+      "name": "通用三视图出图 v1",
+      "status": "样件已实测（无标注）",
+      "delivery": "scripts/part_drawing.py",
+      "limitation": "A3 第一角三视图+PDF；自动尺寸/剖视/BOM/公差不含",
+      "reference": "SKILL.md"
     }
   ]
 }

@@ -2,7 +2,7 @@
 name: solidworks-cad-automation
 description: 在 Windows 上通过本机 SolidWorks COM 和必要的 GUI 操作 CAD。用于按 PDF 或图片工程图读尺寸、复建并回读矩形通孔板，零件检查、改型和导出、A3 出图、装配引用与干涉检查、齿轮及外花键样件，以及基础装配与静力参考流程。
 metadata:
-  version: "1.9.2"
+  version: "1.9.3"
 ---
 
 # 中文 SolidWorks 助手
@@ -26,8 +26,11 @@ metadata:
 | 阵列、镜像、独立拔模、加厚、筋、孔向导 | [已验证调用要点](references/extended-api-recipes.md)；`extended_selftest.py --out 新目录` 创建验证样件 |
 | API 失败、GUI 操作 | 先读 [API 排错](references/api-pitfalls.md)，需要键鼠、窗口不可见，或双击仅在 SW 已开启时有效，先读 [GUI 协同](references/gui-and-tooling.md) |
 | 实体螺纹 | [螺纹建模与出图](references/threads.md) |
-| 外斜齿轮、直齿锥齿轮实体 | `齿轮` 命令；先读 [齿轮样件](references/gears.md)，区分法向/大端模数、旋向及齿宽。仅限单件示例，不由 Gear Mate 代替 |
+| 外斜/直齿圆柱齿轮、直齿锥齿轮实体 | `齿轮` 命令；先读 [齿轮样件](references/gears.md)，直齿填 `--helix 0`（齿数 12–96），斜齿 5–30°，区分法向/大端模数、旋向及齿宽。仅限单件示例，不由 Gear Mate 代替 |
 | 沿轴传扭的外渐开线花键 | `花键` 命令；先读 [花键轴样件](references/splines.md)，区分外花键、内花键和标准配合。仅生成带两端轴颈的外直齿示例 |
+| 阶梯轴 / 法兰 / L 支架 | `build_shaft.py` / `build_flange.py` / `build_bracket.py`；段表、螺栓孔圈、固定孔位模式，自带解析体积与重开回读 |
+| 任一本工具生成零件的 A3 三视图 | `part_drawing.py`；第一角三视图 + PDF（v1 无自动标注），零件须能 1:1 放入 A3 |
+| 单实体线弹性静力 | `fea_static.py`；端面约束+端面压力（幅值可写），位移与解析对照；需已注册 SOLIDWORKS Simulation 插件，配方见 [仿真](references/simulation.md) |
 | 矩形板、安装板或垫板的圆形通孔 | `板件` 命令；先读 [通孔板](references/plates.md)，以板左下角为原点填写 XY 和孔径 |
 | 按 PDF、图片或工程图复建零件 | 先读 [图纸到模型](references/drawing-intake.md)，逐项记录来源、尺寸与缺项；规则矩形圆通孔板用 `图纸建模 --plan` 预检后执行，其他零件按图纸选择专项 API 或 GUI |
 | 本工具生成的规则板件出图 | `板件出图`；选本机空白 A3 第一角模板，输出关联尺寸工程图及 PDF；见 [通孔板工程图](references/plate-drawing.md) |
@@ -95,6 +98,6 @@ with swlib.owned_doc(sw, r"D:\cad\part.SLDPRT") as raw:
 
 交付实际输出路径、逐件成功/失败、关键前后指标、保存/回读结果和未完成验证。装配体中替换改型零件需额外检查引用、配置和配合；不能把单个零件副本当作已更新的完整装配。
 
-按图建模时，交付尺寸清单、SW 回读和原图对应关系。1.9.0 读一张样图复建了两孔板，复建模型也重新出图，详见 [1.9.0 实机记录](references/live-validation-1.9.0.md)。
+按图建模时，交付尺寸清单、SW 回读和原图对应关系。1.9.0 读一张样图复建了两孔板，复建模型也重新出图，详见 [1.9.0 实机记录](references/live-validation-1.9.0.md)。1.9.3 在 SW2026 SP1.1 上以“附加现有实例”方式重跑全部现有入口（含 STEP 回导、A3 出图与图纸建模正负例），详见 [1.9.3 实机记录](references/live-validation-1.9.3.md)；新增 F10–F14 功能流程与 P02–P12 典型零件仍未实现。
 
 齿轮实机验证范围见 [齿轮样件](references/gears.md)，既有工作流见 [1.4.1 实测](references/live-validation-1.4.1.md)。外部工程图解析以新输出目录中的结构化报告为准，不从混杂控制台日志截取 JSON。

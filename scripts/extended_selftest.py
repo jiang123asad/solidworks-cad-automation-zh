@@ -49,7 +49,7 @@ def new(typ=1):
 
 def close_all_owned():
     for raw in reversed(owned):
-        try:sw.CloseDoc(swlib.model(raw).GetTitle())
+        try:sw.CloseDoc(swlib.title(swlib.model(raw)))
         except Exception as exc:print('CLEANUP',str(exc),flush=True)
     owned.clear()
     sw.SetCurrentWorkingDirectory(str(OUT))

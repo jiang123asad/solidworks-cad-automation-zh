@@ -12,7 +12,7 @@ def main():
     sw = swlib.app()
     with swlib.owned_doc(sw,args.file) as raw:
         doc = swlib.model(raw)
-        print(doc.GetTitle())
+        print(swlib.title(doc))
         if args.features:
             for t,n,d in swlib.walk_features(doc):
                 print('  '*d,t,n)

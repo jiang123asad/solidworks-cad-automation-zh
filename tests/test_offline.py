@@ -177,6 +177,37 @@ class ComContractTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 swlib.walk_features(NS(FirstFeature=lambda:Feature()),limit=10)
 
+class ConnectionTests(unittest.TestCase):
+    def test_revision_accepts_property_or_method_binding(self):
+        self.assertEqual(swlib.revision(NS(RevisionNumber='34.1.1')),'34.1.1')
+        self.assertEqual(swlib.revision(NS(RevisionNumber=lambda:'34.1.1')),'34.1.1')
+
+    def test_attach_records_ownership(self):
+        class FakeSW:
+            Visible=False
+            def GetProcessID(self):return 1234
+            RevisionNumber='34.1.1'
+        with patch.object(swlib,'pythoncom',swlib.pythoncom or NS(CoInitialize=lambda:None)),\
+             patch.object(swlib,'_attach_existing',return_value=FakeSW()):
+            sw=swlib.app()
+        info=swlib.attached_info()
+        self.assertEqual((info['mode'],info['created'],info['pid'],info['revision']),
+                         ('attach',False,1234,'34.1.1'))
+        self.assertIsNot(info,swlib.ATTACH)
+        self.assertTrue(sw.Visible)
+
+    def test_create_only_when_no_instance(self):
+        class FakeSW:
+            Visible=False
+            def GetProcessID(self):return 99
+            RevisionNumber=lambda s='': '34.1.1'
+        with patch.object(swlib,'pythoncom',swlib.pythoncom or NS(CoInitialize=lambda:None)),\
+             patch.object(swlib,'_attach_existing',return_value=None),\
+             patch.object(swlib,'mod',return_value=NS(SldWorks=FakeSW)):
+            sw=swlib.app(retries=1,delay=0)
+        info=swlib.attached_info()
+        self.assertEqual((info['mode'],info['created']),('create',True))
+
 class GuiTests(unittest.TestCase):
     def test_ambiguous_green_regions_rejected(self):
         from PIL import Image,ImageDraw

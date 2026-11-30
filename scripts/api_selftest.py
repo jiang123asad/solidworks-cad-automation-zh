@@ -250,7 +250,7 @@ def main():
     finally:
         for owned in CREATED:
             try:
-                sw.CloseDoc(swlib.model(owned).GetTitle())
+                sw.CloseDoc(swlib.title(swlib.model(owned)))
             except Exception as exc:
                 print('Owned test document cleanup failed:',exc)
 

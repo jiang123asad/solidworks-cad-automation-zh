@@ -32,6 +32,12 @@ except ImportError:
 
 TLB = "{83A33D31-27C5-11CE-BFD4-00400513BB57}"
 MOD = None
+ATTACH = {'mode': None, 'created': None, 'pid': None, 'revision': None}
+
+
+def attached_info():
+    """本进程最近一次 app() 的连接方式与实例归属（attach/create、PID、版本）。"""
+    return dict(ATTACH)
 
 
 def _find_tlb():
@@ -109,21 +115,72 @@ def wrap(cls, obj):
 
 
 def app(visible=True, retries=30, delay=2.0):
-    """连接（或启动）SolidWorks。刚启动时会有一段时间连不上，需要重试。"""
+    """连接（或启动）SolidWorks。
+
+    策略：先附加已运行实例（用户可能已手动打开模型，不应再起第二个进程，
+    也不应因自动启动遇到已知的 swcef 崩溃）；仅在确实没有实例时才创建，
+    并在 ATTACH 中记录连接方式和实例 PID 供调用方核对归属。
+    """
     if pythoncom is None:
         raise RuntimeError('Windows Python with pywin32 is required')
     pythoncom.CoInitialize()
+    sw = _attach_existing()
+    if sw is not None:
+        _record_attach(sw, 'attach', created=False)
+        if visible and not sw.Visible:
+            sw.Visible = True
+        return sw
     last = None
     for _ in range(retries):
         try:
             sw = mod().SldWorks()
+            _record_attach(sw, 'create', created=True)
             if visible:
                 sw.Visible = True
             return sw
         except Exception as e:
             last = e
             time.sleep(delay)
-    raise RuntimeError("连接 SolidWorks 失败: %s" % last)
+    raise RuntimeError("连接 SolidWorks 失败（已尝试附加现有实例并创建新实例）: %s" % last)
+
+
+def _attach_existing(retries=3, delay=1.0):
+    """附加到已运行的 SW 实例；返回早期绑定 ISldWorks，无实例返回 None。
+
+    附加失败（如 RPC 被模态对话框拒绝）与无实例的区分要交给上层决定，
+    这里只做短重试，避免旧实现 30×2s 的长挂起。
+    """
+    for _ in range(retries):
+        try:
+            active = win32com.client.GetActiveObject('SldWorks.Application')
+            return wrap(mod().ISldWorks, active)
+        except Exception:
+            time.sleep(delay)
+    return None
+
+
+def _record_attach(sw, mode, created):
+    ATTACH.update(mode=mode, created=created)
+    try:
+        pid = sw.GetProcessID
+        ATTACH['pid'] = int(pid() if callable(pid) else pid)
+    except Exception:
+        ATTACH['pid'] = None
+    try:
+        ATTACH['revision'] = revision(sw)
+    except Exception:
+        ATTACH['revision'] = None
+
+
+def revision(sw):
+    """SW 版本号。类型库在不同版本里可能生成为属性或方法，两种都兼容。"""
+    rev = sw.RevisionNumber
+    return rev() if callable(rev) else rev
+
+
+def title(doc):
+    """文档标题。ActiveDoc 与 model() 包装可能分别绑定成属性/方法，两种都兼容。"""
+    return doc.GetTitle() if callable(doc.GetTitle) else doc.GetTitle
 
 
 def open_doc(sw, path, typ=None, silent=1, configuration='', readonly=False):
@@ -168,7 +225,7 @@ def owned_doc(sw, path, readonly=True):
         # On OpenDoc6 errors it may still have opened a document.
         own = raw if raw is not None else sw.GetOpenDocumentByName(path)
         if own is not None:
-            sw.CloseDoc(model(own).GetTitle())
+            sw.CloseDoc(title(model(own)))
             if sw.GetOpenDocumentByName(path) is not None:
                 raise RuntimeError('Failed to close owned document: ' + path)
 

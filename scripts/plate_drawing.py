@@ -195,7 +195,7 @@ def create(sw, model, template, s, native, pdf):
         swlib.save_as(doc,pdf)
         return dims, evidence
     finally:
-        sw.CloseDoc(doc.GetTitle())
+        sw.CloseDoc(swlib.title(doc))
 
 
 def build(model, report, template, out):
@@ -220,7 +220,7 @@ def build(model, report, template, out):
             restore = previous if previous and Path(previous).is_dir() else str(out.parent)
             if not sw.SetCurrentWorkingDirectory(restore):
                 print('警告：未能恢复 SolidWorks 工作目录',file=sys.stderr)
-        result = dict(status='review_required', sw_revision=sw.RevisionNumber(), expected_mm=expected(s),
+        result = dict(status='review_required', sw_revision=swlib.revision(sw), expected_mm=expected(s),
                       creation=made,native_reopen=reopened, pdf='生成；需要检查实际页面和标题栏',
                       scope='A3 第一角通孔板名义尺寸；不自动给定公差、材料和加工要求')
         check.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')

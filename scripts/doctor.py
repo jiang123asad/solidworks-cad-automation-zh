@@ -23,7 +23,9 @@ def main():
         print('TLB:', swlib._tlb_path())
         if args.connect:
             sw = swlib.app()
-            print('Connected; revision:', sw.RevisionNumber())
+            info = swlib.attached_info()
+            print('Connected; revision:', swlib.revision(sw),
+                  '| mode:', info['mode'], '| created:', info['created'], '| pid:', info['pid'])
     except Exception as exc:
         print('FAIL', exc)
         return 1

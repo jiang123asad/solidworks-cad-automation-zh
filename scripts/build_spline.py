@@ -193,7 +193,7 @@ def make(sw, native, s, d):
         swlib.save_as(doc, native)
         return check
     finally:
-        sw.CloseDoc(doc.GetTitle())
+        sw.CloseDoc(swlib.title(doc))
 
 
 def verify_step(sw, path, s, d, native):
@@ -207,7 +207,7 @@ def verify_step(sw, path, s, d, native):
         return dict(**check, load_errors=errors)
     finally:
         if raw is not None:
-            sw.CloseDoc(swlib.model(raw).GetTitle())
+            sw.CloseDoc(swlib.title(swlib.model(raw)))
 
 
 def build(s, args, out):
@@ -241,7 +241,7 @@ def build(s, args, out):
             if not sw.SetCurrentWorkingDirectory(restore):
                 print('警告：未能恢复 SolidWorks 工作目录', file=sys.stderr)
 
-        report = dict(**summary(s), sw_revision=sw.RevisionNumber(), creation=made,
+        report = dict(**summary(s), sw_revision=swlib.revision(sw), creation=made,
                       native_reopen=reopened, step_reimport=step, files=names)
         (stage/names[-1]).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
         require(all((stage/n).stat().st_size > 0 for n in names), '发现空输出文件')
