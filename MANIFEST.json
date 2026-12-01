@@ -1,6 +1,6 @@
 {
   "name": "solidworks-cad-automation",
-  "version": "1.9.6",
+  "version": "1.9.7",
   "generated_at": "2026-11-30",
   "entry": "SKILL.md",
   "install": "INSTALL.md",
@@ -65,13 +65,13 @@
     },
     {
       "path": "capabilities.json",
-      "bytes": 8570,
-      "sha256": "4007d541d6c835bf96c610c95319fd46721f4d78f731050592effee06827b3e1"
+      "bytes": 8592,
+      "sha256": "5d5293122d5f80860eae79a0b96563686b41467fc48dd0c4ba9abfedd75736ae"
     },
     {
       "path": "INSTALL.md",
       "bytes": 3045,
-      "sha256": "00ba85b81ed4271bd91dd93a08d5ad0f69013156d221517c16e3bc9604a1a3df"
+      "sha256": "da2d645315ec69bb2a3ea0aa9f8b42615632348841a1a37f6a4226d4ce27973e"
     },
     {
       "path": "LICENSE",
@@ -90,8 +90,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 10281,
-      "sha256": "8c6f9812ca23c70a4d9240d697a69b95fad98dad20b4fda62fa0e6e921fdaf49"
+      "bytes": 10768,
+      "sha256": "a358cf71d7f8e2c4ca6fd523b67c1a9ffe1ae77b7f0ac10198bb82836d41f187"
     },
     {
       "path": "references/api-pitfalls.md",
@@ -170,8 +170,8 @@
     },
     {
       "path": "references/live-validation-1.9.3.md",
-      "bytes": 17008,
-      "sha256": "aefa5554965e2bd518242883927cd4ac859aa841b7dc6b95fc6955537d8a6843"
+      "bytes": 18805,
+      "sha256": "6ed1f48ec1bb63b39828d61e65b11738af82dfc8fec72b467b1888731deefc5a"
     },
     {
       "path": "references/plate-drawing.md",
@@ -235,8 +235,8 @@
     },
     {
       "path": "scripts/assembly_drawing.py",
-      "bytes": 8467,
-      "sha256": "4d77e3876902c1a587a302b376051f6ef869869c03e7b8ec744a9d730a53bb04"
+      "bytes": 8967,
+      "sha256": "dc19b921f96377193c0dfcd7481b761a0116a8cba429e3c45167536d854d83af"
     },
     {
       "path": "scripts/batch_support.py",
@@ -320,8 +320,8 @@
     },
     {
       "path": "scripts/gear_travel.py",
-      "bytes": 14474,
-      "sha256": "b3403a7e083825300a5044c7603dce04a618b826dbb7569c854e8c45fef12af2"
+      "bytes": 14457,
+      "sha256": "79eafa8744fd7b5a7161399501937769a4105d062e1c54d601a299c272998aad"
     },
     {
       "path": "scripts/gui_helper.py",
@@ -371,7 +371,7 @@
     {
       "path": "SKILL.md",
       "bytes": 11613,
-      "sha256": "868d0a5da3f4d975e296771d52d8ca78551b35a357918ea1303d8feee84a5d97"
+      "sha256": "ad841573a30667efbbc4aa09b18fb97a89fac1c262e8a2f1029626f84bfe9b82"
     },
     {
       "path": "tests/test_assistant.py",
@@ -435,8 +435,8 @@
     },
     {
       "path": "文件说明.md",
-      "bytes": 20944,
-      "sha256": "d8c28a34a2534cb9de105ca619c3b3d5b04a6f962508512f93f59c9c4340aa91"
+      "bytes": 20970,
+      "sha256": "86f1a3a512659c3541119be5a3601e531f98c6ec75e2de3c2659d36bf8639551"
     }
   ],
   "license": "MIT for authorized contributions; see THIRD_PARTY_NOTICES.md for provenance limitations"

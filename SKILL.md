@@ -2,7 +2,7 @@
 name: solidworks-cad-automation
 description: 在 Windows 上通过本机 SolidWorks COM 和必要的 GUI 操作 CAD。用于按 PDF 或图片工程图读尺寸、复建并回读矩形通孔板，零件检查、改型和导出、A3 出图、装配引用与干涉检查、齿轮及外花键样件，以及基础装配与静力参考流程。
 metadata:
-  version: "1.9.6"
+  version: "1.9.7"
 ---
 
 # 中文 SolidWorks 助手

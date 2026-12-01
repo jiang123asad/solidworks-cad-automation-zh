@@ -30,7 +30,7 @@ python -m venv .venv
 
 ```powershell
 $skillRoot = if ($env:CODEX_HOME) { Join-Path $env:CODEX_HOME 'skills' } else { Join-Path $env:USERPROFILE '.codex/skills' }
-Expand-Archive -LiteralPath '.\solidworks-cad-automation-zh-1.9.3.zip' -DestinationPath $skillRoot
+Expand-Archive -LiteralPath '.\solidworks-cad-automation-zh-1.9.7.zip' -DestinationPath $skillRoot
 ```
 
 ## 检查层级

@@ -198,9 +198,9 @@
     {
       "id": "assembly-bom",
       "name": "装配 BOM 出图",
-      "status": "样件已实测（手工明细表，非关联）",
+      "status": "样件已实测（关联式明细表）",
       "delivery": "scripts/assembly_drawing.py",
-      "limitation": "等轴测视图+手工明细表（项目号/零件号/数量，单元格读写回核）；关联式 BOM 被运行时接口阻塞；球标/重量列未含",
+      "limitation": "等轴测视图+关联式 BOM（PartsOnly，行自动跟随模型，逐格读回核对）；球标/重量列未含；TopLevelOnly 在本机只出表头",
       "reference": "references/drawings-annotations.md"
     },
     {
@@ -208,7 +208,7 @@
       "name": "齿轮配合（2:1 创建核验）",
       "status": "部分通过（创建已实测）",
       "delivery": "scripts/gear_travel.py",
-      "limitation": "齿轮配合 2:1 创建+实体核验+保存重开；旋转驱动在本会话未通过（角度配合尺寸可写但不驱动，与距离配合不同的求解行为）",
+      "limitation": "齿轮配合 2:1 创建+实体核验+保存重开；旋转驱动本机不可行（角度配合尺寸可写不驱动、EditMate 重建触发文档断开、铰链创建被拒），联动行程未完成",
       "reference": "references/assembly-mates.md"
     }
   ]

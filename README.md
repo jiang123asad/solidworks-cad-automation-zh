@@ -1,4 +1,4 @@
-# 中文 SolidWorks 自动建模与出图 · 1.9.6
+# 中文 SolidWorks 自动建模与出图 · 1.9.7
 
 **中文菜单和命令，连接本机 SolidWorks；从核对尺寸到原生模型、工程图和 PDF。**
 
@@ -63,6 +63,8 @@ python -X utf8 -B scripts/cad_assistant.py 导出 "D:\cad\轴.SLDPRT" --out "D:\
 如果关闭窗口后，双击零件只在已经打开 SolidWorks 时有效，先查是否残留自动化实例。处理步骤与实测见 [GUI 协同](references/gui-and-tooling.md#关闭窗口后双击模型没反应)。
 
 ## 验证范围
+
+1.9.7 装配 BOM 升级为**关联式明细表**：`InsertBomTable2` 须用 `BomType=PartsOnly(1)`（TopLevelOnly 只出表头），数据行自动跟随模型；表注记用“强转 ITableAnnotation + RowCount 属性”读回（GetTypeInfo 本机失效）。齿轮/铰链**旋转驱动**在本机已判定不可行并给出证据链（角度配合尺寸可写不驱动、EditMate 后重建触发文档断开、铰链创建被拒），`gear_travel.py` 仅保留安全探测路径。
 
 1.9.6 出图与齿轮配合：法兰族出图支持 A-A 轴截面剖视（水平剖切线）与 2:1 局部图（视图内圈选）；齿轮配合 2:1 创建并做实体核验后保存（旋转驱动在本会话未通过，如实记录）。新增“同名标题已打开（错误码 65536）”陷阱说明与唯一命名策略；SW 会话文档管理退化时以 ExitApp 重启恢复。
 

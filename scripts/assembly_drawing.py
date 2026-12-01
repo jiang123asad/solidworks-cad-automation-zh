@@ -50,42 +50,54 @@ def create(sw, model, template, native, pdf, component_names):
 
         doc.ClearSelection2(True)
         require(drawing.ActivateView(view.Name), '无法激活装配视图')
-        # 关联式 InsertBomTable2 在本机被运行时接口拒绝（且会留幽灵表），
-        # 直接生成手工明细表：项目号/零件号/数量，逐格写入并读回核对。
-        names_list = sorted(set(component_names))
-        table_ann = drawing.InsertTableAnnotation2(False, .300, .250, 1, '',
-                                                   len(names_list) + 1, 3)
-        require(table_ann is not None, '手工明细表未创建')
-        ta = wrap('ITableAnnotation', table_ann)
-
-        def put_text(r, c, value):
-            try:
-                ta.Text(r, c, value)
-                return True
-            except Exception:
-                pass
-            try:
-                ta._oleobj_.Invoke(131108, 0, pythoncom.DISPATCH_PROPERTYPUT,
-                                   False, r, c, value)
-                return True
-            except Exception:
-                return False
-
-        for c, label in enumerate(('项目号', '零件号', '数量')):
-            put_text(0, c, label)
-        for i, name in enumerate(names_list, 1):
-            put_text(i, 0, str(i))
-            put_text(i, 1, name)
-            put_text(i, 2, '1')
+        # 关联式明细表：BomType=PartsOnly(1) 才会填充数据行（TopLevelOnly 仅表头，
+        # 本机实测）。表注记用“强转 ITableAnnotation”读回（GetTypeInfo 本机失效）。
+        doc.ClearSelection2(True)
+        require(drawing.ActivateView(view.Name), '无法激活装配视图')
+        table_raw = view.InsertBomTable2(False, .300, .250, 1, 1, '', '')
         doc.EditRebuild3()
-        rows = ta.RowCount if not callable(ta.RowCount) else ta.RowCount()
-        cols = ta.ColumnCount if not callable(ta.ColumnCount) else ta.ColumnCount()
+        doc.ForceRebuild3(False)
+        bom = dict(created=table_raw is not None, bom_type='PartsOnly')
+
+        def scan_table():
+            sheet_view = wrap('IView', drawing.GetFirstView())
+            ann = sheet_view.GetFirstAnnotation3()
+            guard = 0
+            best = None
+            while ann is not None and guard < 900:
+                guard += 1
+                item = wrap('IAnnotation', ann)
+                try:
+                    spec = item.GetSpecificAnnotation()
+                except Exception:
+                    spec = None
+                if spec is not None:
+                    try:
+                        ta = wrap('ITableAnnotation', spec)
+                        rows = ta.RowCount if not callable(ta.RowCount) else ta.RowCount()
+                        cols = ta.ColumnCount if not callable(ta.ColumnCount) else ta.ColumnCount()
+                        if rows >= 2:
+                            best = (ta, rows, cols)
+                            break
+                    except Exception:
+                        pass
+                try:
+                    ann = item.GetNext3()
+                except Exception:
+                    break
+            return best
+
+        found = scan_table()
+        require(table_raw is not None and found is not None,
+                '关联式明细表未生成数据行（PartsOnly 插入失败）')
+        ta, rows, cols = found
         header = [ta.Text(0, c) for c in range(cols)]
         entries = [[ta.Text(r, c) for c in range(cols)] for r in range(1, rows)]
         flat = ' '.join(str(v) for row in entries for v in row).lower()
-        require('shaft' in flat and 'flange' in flat, f'明细表读回不含组件名：{entries}')
-        bom = dict(rows=rows, columns=cols, header=header, entries=entries,
-                   readback='ok: 手工明细表（项目号/零件号/数量，非关联）')
+        require('shaft' in flat and 'flange' in flat,
+                f'明细表条目未见组件名：{entries}')
+        bom.update(rows=rows, columns=cols, header=header, entries=entries,
+                   readback='ok: 关联式明细表（PartsOnly，自动跟随模型）')
         swlib.save_as(doc, native)
         swlib.save_as(doc, pdf)
         require(native.is_file() and native.stat().st_size > 0, '工程图保存为空')

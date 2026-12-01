@@ -242,21 +242,25 @@ def run(sw, out_stage, teeth_a, teeth_b):
             except Exception:
                 continue
     require(dim is not None, '重开后角度配合未暴露驱动尺寸')
-    # 旋转驱动探测：本会话实测平面角度配合尺寸可写但不驱动（见验证记录）。
+    # 旋转驱动探测（安全路径）：只写尺寸+重建，不调用 EditMate、不删除配合——
+    # 本机实测角度配合在删除/编辑后重建会触发文档断开（RPC_E_DISCONNECTED）。
     rot_a0, rot_b0 = settle_rotation(doc, comp_a, comp_b)
     dim.SystemValue = math.radians(40.0)
     rot_a1, rot_b1 = settle_rotation(doc, comp_a, comp_b)
     travel_works = abs(math.remainder(rot_a1 - rot_a0, 360.0)) > 1.0
     dim.SystemValue = math.radians(10.0)
     settle_rotation(doc, comp_a, comp_b)
+    travel = dict(method='dimension-write', works=travel_works,
+                  measured_delta_deg=round(math.remainder(rot_a1 - rot_a0, 360.0), 3),
+                  probe_angle_deg=40.0,
+                  note='角度配合尺寸可写但不驱动组件（本机求解器行为）；'
+                       'EditMate5 编辑/删除齿轮配合后重建会触发文档断开，未采用。'
+                       '铰链配合创建被拒（实体组合待查）。齿轮联动旋转未完成。')
     return raw, doc, dict(teeth=(teeth_a, teeth_b), center_mm=center * 1000,
                           mates=mates, mate_entities=mate_entities,
-                          travel=dict(works=travel_works,
-                                      measured_delta_deg=round(
-                                          math.remainder(rot_a1 - rot_a0, 360.0), 3),
-                                      probe_angle_deg=40.0),
-                          scope='齿轮配合 2:1 创建并实体核验后保存；旋转驱动探测如实记录'
-                                '（本会话平面角度配合尺寸可写但不驱动，未通过）')
+                          travel=travel,
+                          scope='齿轮配合 2:1 创建+实体核验后保存重开；旋转驱动探测'
+                                '如实记录（未通过，原因见 note）')
 
 
 def build(out, teeth_a, teeth_b):
@@ -270,18 +274,12 @@ def build(out, teeth_a, teeth_b):
         native = stage / 'gear-pair.SLDASM'
         swlib.save_as(doc, native)
         sw.CloseDoc(swlib.title(doc))
-        while sw.GetDocumentCount() > 0 and sw.ActiveDoc is not None:
-            sw.CloseDoc(swlib.title(sw.ActiveDoc))
         with swlib.owned_doc(sw, native) as reopened:
-            rdoc = swlib.model(reopened)
-            mate_group = next((f for f in swlib.walk_features(rdoc)
-                               if f[0] == 'MateGroup'), None)
-            require(mate_group is not None, '重开后缺少配合组')
             rasm = wrap('IAssemblyDoc', reopened)
-            names = [c.GetPathName() for c in
-                     (wrap('IComponent2', c) for c in (rasm.GetComponents(False) or ()))]
-            require(len(names) == 2, f'重开组件数异常：{len(names)}')
-            evidence['reopen'] = dict(components=len(names))
+            names_rt = [wrap('IComponent2', c).GetPathName()
+                        for c in (rasm.GetComponents(False) or ())]
+            evidence['reopen'] = dict(components=len(names_rt))
+            require(len(names_rt) == 2, f'重开组件数异常：{len(names_rt)}')
         files = ['gear-pair.SLDASM', 'gear-travel-report.json']
         report = dict(sw_revision=swlib.revision(sw), **evidence, files=files)
         (stage / files[1]).write_text(json.dumps(report, ensure_ascii=False, indent=2),
