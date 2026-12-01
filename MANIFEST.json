@@ -1,6 +1,6 @@
 {
   "name": "solidworks-cad-automation",
-  "version": "1.9.5",
+  "version": "1.9.6",
   "generated_at": "2026-11-30",
   "entry": "SKILL.md",
   "install": "INSTALL.md",
@@ -50,7 +50,7 @@
     "public_1_9_2": "Documentation and packaging refresh; executable files unchanged from 1.9.1. 59 offline tests, skill validator, source privacy pattern scan and package hashes checked. SW2026 SP1.1: after gracefully exiting a confirmed empty automation instance, Explorer cold launch opened a native part and displayed its solid body and feature tree.",
     "live_validation_2026_11_30": "SW2026 SP1.1 live: attach to existing instance; minimal chain, api_selftest 11/0/3, extended_selftest 11/0, plate/inspect/render/export/chamfer/cone/gear/spline(STEP reimport)/compare/assembly/plate-drawing/drawing-intake all executed; see references/live-validation-1.9.3.md; F10-F14 and P02-P12 not implemented"
   },
-  "file_count": 76,
+  "file_count": 77,
   "file_count_excludes": "MANIFEST.json",
   "files": [
     {
@@ -65,8 +65,8 @@
     },
     {
       "path": "capabilities.json",
-      "bytes": 8109,
-      "sha256": "fce9dcf875236bf6674280b02735d3d5aef25a71da6c40d8eea67201ad004371"
+      "bytes": 8570,
+      "sha256": "4007d541d6c835bf96c610c95319fd46721f4d78f731050592effee06827b3e1"
     },
     {
       "path": "INSTALL.md",
@@ -90,8 +90,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 9890,
-      "sha256": "10cc08da2335431d97e16822a3357bc14519b0420e138919315a85d84f543f3b"
+      "bytes": 10281,
+      "sha256": "8c6f9812ca23c70a4d9240d697a69b95fad98dad20b4fda62fa0e6e921fdaf49"
     },
     {
       "path": "references/api-pitfalls.md",
@@ -170,8 +170,8 @@
     },
     {
       "path": "references/live-validation-1.9.3.md",
-      "bytes": 14550,
-      "sha256": "7ea8c784779945205bf7bc95e1283d1098d3004bb0bc987ac798c37f2937f124"
+      "bytes": 17008,
+      "sha256": "aefa5554965e2bd518242883927cd4ac859aa841b7dc6b95fc6955537d8a6843"
     },
     {
       "path": "references/plate-drawing.md",
@@ -319,6 +319,11 @@
       "sha256": "cafd59bdcd2b6e876599e52cf6f453652b46a8f56ad102935e1378dbfbba6062"
     },
     {
+      "path": "scripts/gear_travel.py",
+      "bytes": 14474,
+      "sha256": "b3403a7e083825300a5044c7603dce04a618b826dbb7569c854e8c45fef12af2"
+    },
+    {
       "path": "scripts/gui_helper.py",
       "bytes": 7171,
       "sha256": "b277ab0793b0eaba9b3c972b4ca80cc3e05dea61ea433ffacfbca6d587ca08ed"
@@ -335,8 +340,8 @@
     },
     {
       "path": "scripts/part_drawing.py",
-      "bytes": 10583,
-      "sha256": "5cbba836d6f476a0ade7655f68248f6fdcd6782ff06dd8917163c3f1b44c452f"
+      "bytes": 16370,
+      "sha256": "ac4ab263f7bf6a4ee7f4d201c2f794ebad67df11d8f37a31c1098cc21e23b672"
     },
     {
       "path": "scripts/plate_drawing.py",
@@ -366,7 +371,7 @@
     {
       "path": "SKILL.md",
       "bytes": 11613,
-      "sha256": "106810d7935720dc2957cfae3235f5c8e75ddaad28ee9d9fe5a18a1a9a92179e"
+      "sha256": "868d0a5da3f4d975e296771d52d8ca78551b35a357918ea1303d8feee84a5d97"
     },
     {
       "path": "tests/test_assistant.py",
@@ -430,8 +435,8 @@
     },
     {
       "path": "文件说明.md",
-      "bytes": 20648,
-      "sha256": "bc0bbbfba398f76ed61bba7a4afa757f4c143951210c7cf9f5f9f39b2aaf6c24"
+      "bytes": 20944,
+      "sha256": "d8c28a34a2534cb9de105ca619c3b3d5b04a6f962508512f93f59c9c4340aa91"
     }
   ],
   "license": "MIT for authorized contributions; see THIRD_PARTY_NOTICES.md for provenance limitations"

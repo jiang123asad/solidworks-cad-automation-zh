@@ -112,7 +112,8 @@ def flange_dims(doc, drawing, front, side, model, spec_path, tol_mm):
     return out
 
 
-def create(sw, model, template, native, pdf, spec=None, tolerance_mm=0):
+def create(sw, model, template, native, pdf, spec=None, tolerance_mm=0,
+           section=False, detail=False):
 
     raw = sw.NewDocument(str(template), 0, 0., 0.)
     require(raw is not None, '无法打开工程图模板')
@@ -156,19 +157,103 @@ def create(sw, model, template, native, pdf, spec=None, tolerance_mm=0):
         dims = None
         if spec:
             dims = flange_dims(doc, drawing, front, side, model, spec, tolerance_mm)
+        extras = {}
+        initial_views = len(list(get_views(drawing)))
+
+        def find_new_view(keyword):
+            for candidate in get_views(drawing):
+                v = wrap('IView', candidate) if not hasattr(candidate, 'GetOutline') else candidate
+                if keyword in v.Name:
+                    return v
+            return None
+
+        if section:
+            ax0, ay0, ax1, ay1 = side.GetOutline()
+            cut_y = (ay0 + ay1) / 2
+            require(drawing.ActivateView(''), '无法回到图纸层')
+            doc.ClearSelection2(True)
+            doc.SketchManager.InsertSketch(True)          # 图纸层草图
+            # 水平剖切线过轴心：得到包含轮毂与轴孔的经典 A-A 轴截面
+            require(doc.SketchManager.CreateLine(ax0 - .015, cut_y, 0.,
+                                                 ax1 + .015, cut_y, 0.) is not None,
+                    '剖切线草图失败')
+            doc.SketchManager.InsertSketch(True)
+            doc.ClearSelection2(True)
+            require(doc.Extension.SelectByID2('', 'SKETCHSEGMENT', ax0 - .005, cut_y,
+                                              0., False, 0, None, 0),
+                    '无法选中剖切线')
+            before = {wrap('IView', v).Name for v in get_views(drawing)}
+            drawing.CreateSectionViewAt4(.335, .195, 0., 'A', 1, None)  # 非对齐，自由放置
+            doc.ForceRebuild3(False)
+            if not any(wrap('IView', v).Name not in before
+                       and ('剖面' in wrap('IView', v).Name or 'Section' in wrap('IView', v).Name)
+                       for v in get_views(drawing)):
+                drawing.CreateSectionView()                # 兜底：对齐剖视
+                doc.ForceRebuild3(False)
+            section_view = find_new_view('剖面') or find_new_view('Section')
+            require(section_view is not None, '剖视图未出现在视图列表')
+            sx0, sy0, sx1, sy1 = section_view.GetOutline()
+            require(.010 < sx0 < sx1 < .410 and .066 < sy0 < sy1 < .285,
+                    f'剖视图越界：[{sx0:.3f},{sy0:.3f}]–[{sx1:.3f},{sy1:.3f}]')
+            require(view_edges(section_view), '剖视图没有可见边')
+            extras['section'] = dict(name=section_view.Name,
+                                     visible_edges=len(view_edges(section_view)))
+        if detail:
+            import json as _json
+            D = None
+            if spec:
+                D = _json.loads(Path(spec).read_text(encoding='utf-8-sig')).get('spec')
+            require(D and D.get('bolts'), '--detail 需要带螺栓孔的法兰报告')
+            ring = D['bolts']['circle_diameter_mm'] / 2000
+            fx, fy = .213, .191
+            hole_x, hole_y = fx + ring, fy
+            r_circle = D['bolts']['diameter_mm'] / 1000 * 1.6
+            doc.ClearSelection2(True)
+            require(doc.Extension.SelectByID2(front.Name, 'DRAWINGVIEW',
+                                              fx, fy, 0., False, 0, None, 0),
+                    '无法选中主视图')
+            drawing.ActivateView(front.Name)
+            doc.SketchManager.InsertSketch(True)
+            # 视图内草图使用模型坐标（法兰孔组位于 (±ring, 0) 等）
+            circle_seg = doc.SketchManager.CreateCircleByRadius(ring, 0.0, 0.,
+                                                                r_circle)
+            require(circle_seg is not None, '局部圈草图失败')
+            doc.SketchManager.InsertSketch(True)
+            doc.ClearSelection2(True)
+            if not doc.Extension.SelectByID2('', 'SKETCHSEGMENT',
+                                             hole_x + r_circle, hole_y, 0.,
+                                             False, 0, None, 0):
+                require(circle_seg.Select2(False, 0), '无法选中局部圈（射线与对象均失败）')
+            before_names = {wrap('IView', v).Name for v in get_views(drawing)}
+            dv = drawing.CreateDetailViewAt4(.360, .105, 0., 0, 2, 1, 'I', 0,
+                                             True, False, False, 1)
+            if dv is None and not any('局部' in wrap('IView', v).Name for v in get_views(drawing)):
+                drawing.CreateDetailView()
+            doc.ForceRebuild3(False)
+            detail_view = find_new_view('局部') or find_new_view('Detail')
+            require(detail_view is not None,
+                    '局部视图未出现在视图列表：%r' % ([wrap('IView', v).Name for v in get_views(drawing)],))
+            require(view_edges(detail_view), '局部视图没有可见边')
+            extras['detail'] = dict(name=detail_view.Name,
+                                    visible_edges=len(view_edges(detail_view)),
+                                    scale=round(detail_view.ScaleDecimal, 3),
+                                    circle_center_sheet=[round(hole_x, 4), round(hole_y, 4)])
+        if section or detail:
+            require(len(list(get_views(drawing))) == initial_views + (1 if section else 0)
+                    + (1 if detail else 0), '剖视/局部视图数量与预期不符')
         swlib.save_as(doc, native)
         swlib.save_as(doc, pdf)
         require(native.is_file() and native.stat().st_size > 0, '工程图保存为空')
         require(pdf.is_file() and pdf.stat().st_size > 0, 'PDF 导出为空')
         return dict(views=views, sheet='A3 第一角，比例 1:1', pdf_bytes=pdf.stat().st_size,
-                    dimensions=dims,
+                    dimensions=dims, extras=extras,
                     scope=('法兰族自动尺寸+对称公差' if dims else
                            '通用三视图 v1：无自动尺寸/剖视/BOM/公差，需人工补标'))
     finally:
         sw.CloseDoc(swlib.title(doc))
 
 
-def build(part, template, out, spec=None, tolerance_mm=0):
+def build(part, template, out, spec=None, tolerance_mm=0, section=False, detail=False):
     require(not out.exists(), '输出目录已经存在')
     out.parent.mkdir(parents=True, exist_ok=True)
     sw = swlib.app(retries=1)
@@ -178,10 +263,15 @@ def build(part, template, out, spec=None, tolerance_mm=0):
     try:
         native = stage / names[0]
         pdf = stage / names[1]
-        with swlib.owned_doc(sw, part) as raw:
-            volume = swlib.total_volume(raw)
-            body_count = len(swlib.bodies(raw))
-        info = create(sw, part, template, native, pdf, spec, tolerance_mm)
+        existing = sw.GetOpenDocumentByName(str(part))
+        if existing is not None:
+            volume = swlib.total_volume(existing)
+            body_count = len(swlib.bodies(existing))
+        else:
+            with swlib.owned_doc(sw, part) as raw:
+                volume = swlib.total_volume(raw)
+                body_count = len(swlib.bodies(raw))
+        info = create(sw, part, template, native, pdf, spec, tolerance_mm, section, detail)
         report = dict(source=str(part), volume_mm3=volume, bodies=body_count,
                       sw_revision=swlib.revision(sw), **info, files=names)
         (stage / names[2]).write_text(json.dumps(report, ensure_ascii=False, indent=2),
@@ -204,6 +294,8 @@ def main():
     ap.add_argument('--out', required=True, help='尚不存在的输出目录')
     ap.add_argument('--spec', default=None, help='生成器报告 JSON（如 flange-report.json）；提供则自动标注尺寸')
     ap.add_argument('--tolerance', type=float, default=0, help='全尺寸对称公差 ±mm（0 关闭）')
+    ap.add_argument('--section', action='store_true', help='在侧视图中部剖切生成 A-A 剖视图')
+    ap.add_argument('--detail', action='store_true', help='在主视图圈取一个螺栓孔生成 2:1 局部视图')
     args = ap.parse_args()
     try:
         part = Path(args.part).resolve(strict=True)
@@ -212,7 +304,7 @@ def main():
         require(template.suffix.lower() == '.drwdot', '请选择 DRWDOT 模板')
         build(part, template, Path(args.out).resolve(),
               Path(args.spec).resolve(strict=True) if args.spec else None,
-              args.tolerance)
+              args.tolerance, args.section, args.detail)
     except (ValueError, OSError, RuntimeError) as exc:
         ap.exit(1, f'通用出图未完成：{exc}\n')
 
