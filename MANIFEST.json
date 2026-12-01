@@ -1,6 +1,6 @@
 {
   "name": "solidworks-cad-automation",
-  "version": "1.9.4",
+  "version": "1.9.5",
   "generated_at": "2026-11-30",
   "entry": "SKILL.md",
   "install": "INSTALL.md",
@@ -65,8 +65,8 @@
     },
     {
       "path": "capabilities.json",
-      "bytes": 8050,
-      "sha256": "79816479bc0027546a403580a1a2f7219848750860a87ae2bc0fea9515e947f2"
+      "bytes": 8109,
+      "sha256": "fce9dcf875236bf6674280b02735d3d5aef25a71da6c40d8eea67201ad004371"
     },
     {
       "path": "INSTALL.md",
@@ -90,8 +90,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 9515,
-      "sha256": "80422dfe5c491d217e688daf626e3aef654eca2f9f91f8fb7e85c720a43dc7a1"
+      "bytes": 9890,
+      "sha256": "10cc08da2335431d97e16822a3357bc14519b0420e138919315a85d84f543f3b"
     },
     {
       "path": "references/api-pitfalls.md",
@@ -170,8 +170,8 @@
     },
     {
       "path": "references/live-validation-1.9.3.md",
-      "bytes": 13496,
-      "sha256": "06b83df97aaf97f993fc7dfedc0afef9753083ef8392599f184c25bbaf268d39"
+      "bytes": 14550,
+      "sha256": "7ea8c784779945205bf7bc95e1283d1098d3004bb0bc987ac798c37f2937f124"
     },
     {
       "path": "references/plate-drawing.md",
@@ -235,8 +235,8 @@
     },
     {
       "path": "scripts/assembly_drawing.py",
-      "bytes": 6988,
-      "sha256": "4c2f938b21d4b734a3551b9b6e6a986f8869320750c111acb08f0bb37b0c2f4f"
+      "bytes": 8467,
+      "sha256": "4d77e3876902c1a587a302b376051f6ef869869c03e7b8ec744a9d730a53bb04"
     },
     {
       "path": "scripts/batch_support.py",
@@ -366,7 +366,7 @@
     {
       "path": "SKILL.md",
       "bytes": 11613,
-      "sha256": "ba813c4234b65b5ba002d224965ef34ffda53447fcaeed5ebe253e1b39c44b83"
+      "sha256": "106810d7935720dc2957cfae3235f5c8e75ddaad28ee9d9fe5a18a1a9a92179e"
     },
     {
       "path": "tests/test_assistant.py",
@@ -431,7 +431,7 @@
     {
       "path": "文件说明.md",
       "bytes": 20648,
-      "sha256": "dbf41513b913bc235eb5fb16e008287ac9fcfe9c5e97e554b518ff0bdb44d99d"
+      "sha256": "bc0bbbfba398f76ed61bba7a4afa757f4c143951210c7cf9f5f9f39b2aaf6c24"
     }
   ],
   "license": "MIT for authorized contributions; see THIRD_PARTY_NOTICES.md for provenance limitations"

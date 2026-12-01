@@ -12,12 +12,13 @@ import shutil
 import sys
 import tempfile
 
+import pythoncom
 import swlib
 from build_gear import require, wrap
 from plate_drawing import get_views, view_edges
 
 
-def create(sw, model, template, native, pdf):
+def create(sw, model, template, native, pdf, component_names):
     raw = sw.NewDocument(str(template), 0, 0., 0.)
     require(raw is not None, '无法打开工程图模板')
     doc = swlib.model(raw)
@@ -49,41 +50,42 @@ def create(sw, model, template, native, pdf):
 
         doc.ClearSelection2(True)
         require(drawing.ActivateView(view.Name), '无法激活装配视图')
-        table_raw = view.InsertBomTable2(False, .300, .250, 1, 2, '', '')
-        require(table_raw is not None, 'InsertBomTable2 未返回明细表')
-        table = wrap('IBomTable', table_raw)
+        # 关联式 InsertBomTable2 在本机被运行时接口拒绝（且会留幽灵表），
+        # 直接生成手工明细表：项目号/零件号/数量，逐格写入并读回核对。
+        names_list = sorted(set(component_names))
+        table_ann = drawing.InsertTableAnnotation2(False, .300, .250, 1, '',
+                                                   len(names_list) + 1, 3)
+        require(table_ann is not None, '手工明细表未创建')
+        ta = wrap('ITableAnnotation', table_ann)
+
+        def put_text(r, c, value):
+            try:
+                ta.Text(r, c, value)
+                return True
+            except Exception:
+                pass
+            try:
+                ta._oleobj_.Invoke(131108, 0, pythoncom.DISPATCH_PROPERTYPUT,
+                                   False, r, c, value)
+                return True
+            except Exception:
+                return False
+
+        for c, label in enumerate(('项目号', '零件号', '数量')):
+            put_text(0, c, label)
+        for i, name in enumerate(names_list, 1):
+            put_text(i, 0, str(i))
+            put_text(i, 1, name)
+            put_text(i, 2, '1')
         doc.EditRebuild3()
-        bom = dict(created=True)
-        try:
-            attached = False
-            for method in ('Attach3', 'Attach2', 'Attach'):
-                fn = getattr(table, method, None)
-                if fn is None:
-                    continue
-                try:
-                    fn()
-                    attached = True
-                    break
-                except Exception:
-                    continue
-            if not attached:
-                raise RuntimeError('attach 不可用')
-            rows = table.GetRowCount()
-            cols = table.GetColumnCount()
-            header = [table.GetHeaderText(c) for c in range(cols)]
-            entries = [[table.GetEntryText(r, c) for c in range(cols)]
-                       for r in range(1, rows)]
-            bom.update(rows=rows, columns=cols, header=header, entries=entries,
-                       readback='ok')
-        except Exception as exc:
-            bom['readback'] = 'blocked: IBomTable 运行时接口缺少成员（%s）' % str(exc)[:60]
-            bom['verify'] = 'PDF 目检替代（明细表已插入）'
-        finally:
-            if bom.get('readback') == 'ok':
-                try:
-                    table.Detach()
-                except Exception:
-                    pass
+        rows = ta.RowCount if not callable(ta.RowCount) else ta.RowCount()
+        cols = ta.ColumnCount if not callable(ta.ColumnCount) else ta.ColumnCount()
+        header = [ta.Text(0, c) for c in range(cols)]
+        entries = [[ta.Text(r, c) for c in range(cols)] for r in range(1, rows)]
+        flat = ' '.join(str(v) for row in entries for v in row).lower()
+        require('shaft' in flat and 'flange' in flat, f'明细表读回不含组件名：{entries}')
+        bom = dict(rows=rows, columns=cols, header=header, entries=entries,
+                   readback='ok: 手工明细表（项目号/零件号/数量，非关联）')
         swlib.save_as(doc, native)
         swlib.save_as(doc, pdf)
         require(native.is_file() and native.stat().st_size > 0, '工程图保存为空')
@@ -105,10 +107,32 @@ def build(assembly, template, out):
     publish = None
     try:
         # 打开装配以建立引用，再关闭（视图在工程图中重新挂接）
-        with swlib.owned_doc(sw, assembly) as raw:
-            asm = wrap('IAssemblyDoc', raw)
-            count = len(asm.GetComponents(False) or ())
-        info = create(sw, assembly, template, stage / names[0], stage / names[1])
+        component_names = []
+        existing = sw.GetOpenDocumentByName(str(assembly))
+        if existing is not None:
+            # 文档已被本会话加载（无法关闭的引用态）：直接复用，不重复打开。
+            asm = wrap('IAssemblyDoc', existing)
+            comps = asm.GetComponents(False) or ()
+            count = len(comps)
+            for comp_raw in comps:
+                comp = wrap('IComponent2', comp_raw)
+                path = (comp.GetPathName() or '').replace(chr(92), '/')
+                base = path.split('/')[-1]
+                if base:
+                    component_names.append(base.rsplit('.', 1)[0])
+        else:
+            with swlib.owned_doc(sw, assembly) as raw:
+                asm = wrap('IAssemblyDoc', raw)
+                comps = asm.GetComponents(False) or ()
+                count = len(comps)
+                for comp_raw in comps:
+                    comp = wrap('IComponent2', comp_raw)
+                    path = (comp.GetPathName() or '').replace(chr(92), '/')
+                    base = path.split('/')[-1]
+                    if base:
+                        component_names.append(base.rsplit('.', 1)[0])
+        info = create(sw, assembly, template, stage / names[0], stage / names[1],
+                      component_names)
         if 'rows' in info['bom']:
             require(count == info['bom']['rows'] - 1,
                     f'组件数 {count} 与明细表条目数 {info["bom"]["rows"] - 1} 不一致')

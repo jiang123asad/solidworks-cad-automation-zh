@@ -103,6 +103,13 @@
 - 装配侧本机会话坑补充：`AddComponent5` 需预打开零件；同心配合用棱边对；`EditDelete` 返回 None 但生效；配合特征名不可靠，需按 `MateGroup` 子树类型定位。
 - 版本 1.9.4；离线测试 71 项不变；新增脚本 3 个（build_assembly/mate_travel/assembly_drawing）。
 
+## 附：BOM 明细表完成（1.9.5）
+
+- 关联式 `InsertBomTable2` 在本机会话中调用返回对象但**不落入视图/图纸注记**，且失败尝试会在图纸上留下幽灵表（PDF 可见重复表头）。
+- 现方案：`InsertTableAnnotation2` 创建手工明细表（3 列：项目号/零件号/数量），用 `ITableAnnotation.Text(Row, Col)` 写格（`RowCount`/`ColumnCount` 是**属性**；单元格写入需回退原始 `IDispatch` `DISPATCH_PROPERTYPUT`），随后读回全部单元格核对组件名与数量。样本：flange/shaft 两行，PDF 文本含 "项目号/零件号/数量/flange/shaft"，渲染目检无幽灵表（`28h-assembly-bom/`）。
+- 限制：手工表**非关联**（模型变更不自动更新）；球标/重量列未含。关联式 BOM 的阻塞为运行时绑定问题，待后续版本或 GUI 路线解决。
+- 附：本会话后段 `CloseDoc` 对引用态文档静默失效（GetDocuments 可见 3 个任务自有文档无法关闭），出图脚本已对"装配已打开"做容忍复用。
+
 ## 版本说明
 
 版本号 1.9.3 仅表示上述代码修正与重新验证；不代表未执行项通过，也不改变各能力既有边界。

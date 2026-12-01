@@ -1,4 +1,4 @@
-# 中文 SolidWorks 自动建模与出图 · 1.9.4
+# 中文 SolidWorks 自动建模与出图 · 1.9.5
 
 **中文菜单和命令，连接本机 SolidWorks；从核对尺寸到原生模型、工程图和 PDF。**
 
@@ -63,6 +63,8 @@ python -X utf8 -B scripts/cad_assistant.py 导出 "D:\cad\轴.SLDPRT" --out "D:\
 如果关闭窗口后，双击零件只在已经打开 SolidWorks 时有效，先查是否残留自动化实例。处理步骤与实测见 [GUI 协同](references/gui-and-tooling.md#关闭窗口后双击模型没反应)。
 
 ## 验证范围
+
+1.9.5 装配 BOM 明细表完成：关联式 InsertBomTable2 在本机被运行时接口拒绝且会留下幽灵表，改用 `InsertTableAnnotation2` 手工明细表（项目号/零件号/数量），逐格写入后用 `ITableAnnotation.Text` 读回核对，PDF 文本与目检双验证。附 `RowCount` 为属性、单元格写入需原始 PROPERTYPUT 等调用要点。
 
 1.9.4 出图成品与装配试点：法兰族自动尺寸+对称公差；两件插装+同轴/重合配合+干涉+单步爆炸；限位距离配合全行程驱动（20–60mm 精确步进，首区间残余与 1.5mm 系统偏移如实记录）；装配图等轴测视图+BOM 表头（行填充受运行时接口阻塞）。旧版 1.9.2 备份于 `backup/`。
 

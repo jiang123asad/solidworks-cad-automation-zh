@@ -198,9 +198,9 @@
     {
       "id": "assembly-bom",
       "name": "装配 BOM 出图",
-      "status": "部分通过（表头已插入）",
+      "status": "样件已实测（手工明细表，非关联）",
       "delivery": "scripts/assembly_drawing.py",
-      "limitation": "等轴测视图+BOM 表头+PDF；数据行填充受 IBomTable 运行时接口阻塞，需 GUI 或后续修复",
+      "limitation": "等轴测视图+手工明细表（项目号/零件号/数量，单元格读写回核）；关联式 BOM 被运行时接口阻塞；球标/重量列未含",
       "reference": "references/drawings-annotations.md"
     }
   ]
