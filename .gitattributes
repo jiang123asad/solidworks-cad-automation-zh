@@ -1,0 +1,5 @@
+# 文本统一 LF 存储与检出；Windows 启动脚本保持 CRLF。
+# MANIFEST.json 的 SHA256 按工作区实际字节计算，检出后应保持一致。
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf

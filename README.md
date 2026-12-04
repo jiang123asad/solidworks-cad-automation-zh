@@ -1,4 +1,6 @@
-# 中文 SolidWorks 自动建模与出图 · 1.9.7
+# 中文 SolidWorks 自动建模与出图 · 1.10.0
+
+[![offline-ci](https://github.com/jiang123asad/solidworks-cad-automation-zh/actions/workflows/ci.yml/badge.svg)](https://github.com/jiang123asad/solidworks-cad-automation-zh/actions/workflows/ci.yml)
 
 **中文菜单和命令，连接本机 SolidWorks；从核对尺寸到原生模型、工程图和 PDF。**
 
@@ -49,6 +51,8 @@ python -X utf8 -B scripts/cad_assistant.py 导出 "D:\cad\轴.SLDPRT" --out "D:\
 | 装配 BOM 出图 | `assembly_drawing.py` 等轴测视图+BOM 表+PDF | 表头已插入；行填充受 IBomTable 运行时接口阻塞，需目检/后续修复 |
 | 现有装配检查 | [引用、配合错误与静态干涉](references/assembly-mates.md)，菜单 14 | 只检查活动配置，不创建配合或验证机构行程 |
 | 按图纸建模 | [读图、建模、回读](references/drawing-intake.md)，菜单 15 | 需先复核清单；自动建模限矩形圆通孔板 |
+| 国标标准件 | [螺栓/螺母/垫圈/平键/圆柱销](references/stdparts.md)，菜单 16 或 `标准件` 命令 | 尺寸表人工录入、未逐条核对国标；五族各抽一规格已实机核对包围盒与解析体积 |
+| MCP 服务 | `scripts/mcp_server.py`，10 个工具，零第三方依赖 | 只转发统一入口的动作，不另开执行路径；宿主 python 需能 import pythoncom |
 | 螺纹、配合、爆炸、图纸标注与仿真 | [专项实测索引](references/threads-mates-drawings-simulation.md) | 未统一封装为通用命令；部分项目仍有验收缺口 |
 | 扩展工程图后端 | 固定提交的本机 CLI 适配器 | 自行安装与配置；基础三视图、保存重开与 PDF 已联调，完整尺寸仍需人工验收 |
 
@@ -63,6 +67,22 @@ python -X utf8 -B scripts/cad_assistant.py 导出 "D:\cad\轴.SLDPRT" --out "D:\
 如果关闭窗口后，双击零件只在已经打开 SolidWorks 时有效，先查是否残留自动化实例。处理步骤与实测见 [GUI 协同](references/gui-and-tooling.md#关闭窗口后双击模型没反应)。
 
 ## 验证范围
+
+**1.10.0 的标准件已在 SW2026 SP1.1 实机验收。** 五族各抽一个规格生成原生零件，
+用「包围盒 + 解析体积」双重核对，全部通过：
+
+| 族 | 规格 | 包围盒实测 | 体积实测 / 解析 |
+|---|---|---|---|
+| 六角头螺栓 | M8×30 | 13 × 15.01 × 35.3 | 2283.7 / 2283.7 |
+| 六角螺母 | M10 | 16 × 18.48 × 8.4 | 1202.6 / 1202.6 |
+| 平垫圈 | M8 | 16 × 16 × 1.6 | 233.0 / 233.1 |
+| 普通平键 A 型 | 8×7×32 | 32 × 8 × 7 | 1695.9 / 1695.9 |
+| 圆柱销（带倒角） | Φ6×30 | 30 × 6 × 6 | 831.5 / 831.5 |
+
+验收过程中修掉三个真机才暴露的问题：`FeatureExtrusion2` 的 Flip 参数不改变方向、
+`IModelDoc2.CreateArc` 在 SW2026 类型库里只有 4 个参数、`CloseDoc` 用旧标题会静默失败。
+详见 [1.10.0 实机验收](references/live-validation-1.10.0.md)。
+其余功能沿用各版本所列的实测范围。离线部分 `python tests/run_offline.py` 通过 84 项。
 
 1.9.7 装配 BOM 升级为**关联式明细表**：`InsertBomTable2` 须用 `BomType=PartsOnly(1)`（TopLevelOnly 只出表头），数据行自动跟随模型；表注记用“强转 ITableAnnotation + RowCount 属性”读回（GetTypeInfo 本机失效）。齿轮/铰链**旋转驱动**在本机已判定不可行并给出证据链（角度配合尺寸可写不驱动、EditMate 后重建触发文档断开、铰链创建被拒），`gear_travel.py` 仅保留安全探测路径。
 

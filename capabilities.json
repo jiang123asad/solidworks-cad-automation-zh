@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "version": "1.9.2",
-  "validation_scope": "SW2026 SP1.1：图纸样件复建、原生重开与再次出图实测；其他功能沿用对应版本验证。通用制造图、齿轮实际啮合、花键配合与机构运动未全面验证。",
+  "version": "1.10.0",
+  "validation_scope": "SW2026 SP1.1：图纸样件复建、原生重开与再次出图实测；其他功能沿用对应版本验证。通用制造图、齿轮实际啮合、花键配合与机构运动未全面验证。1.10.0 新增标准件参数化生成，五族已在 SW2026 SP1.1 实机生成并通过包围盒与解析体积双重核对。",
   "capabilities": [
     {
       "id": "drawing-intake",
@@ -210,6 +210,14 @@
       "delivery": "scripts/gear_travel.py",
       "limitation": "齿轮配合 2:1 创建+实体核验+保存重开；旋转驱动本机不可行（角度配合尺寸可写不驱动、EditMate 重建触发文档断开、铰链创建被拒），联动行程未完成",
       "reference": "references/assembly-mates.md"
+    },
+    {
+      "id": "stdparts",
+      "name": "国标标准件参数化生成（螺栓/螺母/垫圈/平键/圆柱销）",
+      "status": "已实测（五族各抽一规格，包围盒+解析体积双核对）",
+      "delivery": "菜单 16 / 标准件 命令 / MCP sw_stdparts",
+      "limitation": "尺寸表为人工录入的常用规格子集，未逐条核对现行国标；真实螺纹、头部倒角、深沟球轴承未含；实测规格：M8×30 螺栓、M10 螺母、M8 垫圈、8×7×32 平键、Φ6×30 圆柱销",
+      "reference": "references/stdparts.md"
     }
   ]
 }

@@ -238,6 +238,32 @@ def build_plan(args):
             outputs = [out/'diff.txt', out/'diff.json']
             command += [str(ROOT/'scripts/compare_versions.py'), str(old), str(new), '--out', str(outputs[0]), '--json', str(outputs[1])]
             limit = '仅比较汇总指标和特征树；不支持装配几何等价判定。'
+        elif action == 'stdparts':
+            out = empty_destination(args.out)
+            data = read_json(ROOT/'data/stdparts.json')
+            family = (data.get('families') or {}).get(args.family)
+            if family is None:
+                raise ValueError('未知标准件族：%s；可选 %s'
+                                 % (args.family, '、'.join(sorted((data.get('families') or {})))))
+            sizes = family.get('sizes') or {}
+            from stdparts import normalize_size
+            size = normalize_size(args.family, args.size)
+            if size not in sizes:
+                raise ValueError('%s 没有规格 %s；可选 %s'
+                                 % (args.family, args.size, '、'.join(sizes)))
+            name = '%s-%s.SLDPRT' % (args.family, size)
+            geometry = {'family': args.family, 'size': size,
+                        'standard': family.get('standard'), 'dims': sizes[size],
+                        'data_status': data.get('data_status')}
+            command += [str(ROOT/'scripts/stdparts.py'), args.family, size,
+                        '--out', str(out/name), '--form', args.form]
+            if args.length:
+                command += ['--length', str(args.length)]
+            if args.no_chamfer:
+                command += ['--no-chamfer']
+            outputs = [out/name]
+            limit = ('按国标名义尺寸参数化生成的形状近似件；尺寸表为人工录入，'
+                     '未逐条核对现行国标，首次使用请回读包围盒并抽检关键尺寸。')
         else:
             raise ValueError('没有可执行的任务：' + action)
     if outputs:
@@ -488,6 +514,7 @@ def parser():
         ('plate-drawing',['板件出图'],'A3 通孔板三视图、尺寸和 PDF'),
         ('drawing-intake',['图纸建模'],'从已复核图纸清单创建并回读矩形通孔板'),
         ('assembly-check',['装配检查'],'只读检查装配引用、配合错误和静态干涉'),
+        ('stdparts',['标准件'],'按国标生成六角头螺栓、六角螺母、平垫圈、平键、圆柱销'),
         ('compare',['对比'],'对比两版零件目录'),
         ('drawing',['工程图'],'实验：调用已配置的固定版本后端'),
         ('backend-check',['后端检查'],'只检查外部后端配置和 Git 提交'),
@@ -497,9 +524,9 @@ def parser():
         p.set_defaults(action=name)
         if name in ('inspect','render','export','chamfer','cone','plate-drawing','assembly-check'):
             p.add_argument('file', help='已保存、已关闭的输入文件')
-        if name in ('render','export','chamfer','cone','compare','drawing','gear','spline','plate','plate-drawing','assembly-check','drawing-intake'):
+        if name in ('render','export','chamfer','cone','compare','drawing','gear','spline','plate','plate-drawing','assembly-check','drawing-intake','stdparts'):
             p.add_argument('--out', required=True, help='尚不存在的输出文件夹')
-        if name in ('doctor','inspect','render','export','chamfer','cone','compare','drawing','gear','spline','plate','plate-drawing','assembly-check','drawing-intake'):
+        if name in ('doctor','inspect','render','export','chamfer','cone','compare','drawing','gear','spline','plate','plate-drawing','assembly-check','drawing-intake','stdparts'):
             p.add_argument('--plan', action='store_true', help='仅检查输入并显示计划，不启动 SW')
             p.add_argument('--reports', default=str(Path.cwd()/'out/task-reports'), help='本机任务记录目录')
         if name == 'inspect':
@@ -518,6 +545,14 @@ def parser():
         if name == 'compare':
             p.add_argument('old', help='旧版零件目录')
             p.add_argument('new', help='新版零件目录')
+        if name == 'stdparts':
+            p.add_argument('--family', required=True,
+                           choices=('bolt_hex','nut_hex','washer_flat','key_parallel','pin_cyl'),
+                           help='螺栓 bolt_hex / 螺母 nut_hex / 垫圈 washer_flat / 平键 key_parallel / 圆柱销 pin_cyl')
+            p.add_argument('--size', required=True, help='螺栓螺母垫圈填 M8；平键填 8x7；圆柱销填 6')
+            p.add_argument('--length', type=positive, help='长度 mm；省略则用族默认值（螺栓 2.5d / 键 4b / 销 5d）')
+            p.add_argument('--form', choices=('A','B'), default='A', help='平键型式：A 双圆头 / B 双平头')
+            p.add_argument('--no-chamfer', action='store_true', help='圆柱销不做端部倒角')
         if name == 'gear':
             add_gear_options(p)
         if name == 'spline':
@@ -545,7 +580,7 @@ def ask_path(prompt):
 
 def menu():
     while True:
-        print('\n中文 SolidWorks 助手\n1 环境检查  2 能力范围  3 检查零件  4 导出 STEP/Parasolid\n5 两端倒角  6 密封锥  7 标准视图 PNG  8 目录对比  9 后端配置检查\n10 齿轮样件  11 花键轴样件  12 通孔板  13 通孔板出图  14 装配检查  15 图纸建模  0 退出')
+        print('\n中文 SolidWorks 助手\n1 环境检查  2 能力范围  3 检查零件  4 导出 STEP/Parasolid\n5 两端倒角  6 密封锥  7 标准视图 PNG  8 目录对比  9 后端配置检查\n10 齿轮样件  11 花键轴样件  12 通孔板  13 通孔板出图  14 装配检查  15 图纸建模\n16 标准件（螺栓/螺母/垫圈/平键/圆柱销）  0 退出')
         selection = input('选择编号：').strip()
         if selection == '0':
             return 0
@@ -601,6 +636,25 @@ def menu():
                 if holes:
                     for hole in holes.replace('；', ';').replace('，', ',').split(';'):
                         argv += ['--hole', hole.strip()]
+            elif selection == '16':
+                fam = {'1': 'bolt_hex', '2': 'nut_hex', '3': 'washer_flat',
+                       '4': 'key_parallel', '5': 'pin_cyl'}.get(
+                    input('1 螺栓 / 2 螺母 / 3 垫圈 / 4 平键 / 5 圆柱销：').strip())
+                if not fam:
+                    print('请选择 1~5。')
+                    continue
+                size = input('规格（螺栓螺母垫圈填 M8；平键填 8x7；圆柱销填 6）：').strip()
+                argv = ['stdparts', '--family', fam, '--size', size,
+                        '--out', ask_path('新输出文件夹：')]
+                length = input('长度 mm（直接回车用默认值）：').strip()
+                if length:
+                    argv += ['--length', length]
+                if fam == 'key_parallel':
+                    form = input('型式：A 双圆头（回车默认）/ B 双平头：').strip().upper()
+                    if form == 'B':
+                        argv += ['--form', 'B']
+                if fam == 'pin_cyl' and input('不做端部倒角？[y/N]：').strip().lower() == 'y':
+                    argv.append('--no-chamfer')
             elif selection == '13':
                 argv = ['plate-drawing', ask_path('通孔板 SLDPRT：'),
                         '--plate-report', ask_path('plate-report.json：'),

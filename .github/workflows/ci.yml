@@ -1,0 +1,66 @@
+name: offline-ci
+
+# 只跑不需要 SolidWorks 的部分。真机验收不在这里 —— 见 references/runtime-validation.md
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.12']
+    name: py${{ matrix.python-version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # 不装 pywin32 / Pillow：离线层本来就不该依赖它们。
+      # 若这里挂了，说明有测试偷偷引入了 Windows 专属依赖。
+      - name: 离线回归
+        run: python tests/run_offline.py
+
+      - name: 统一入口可用（中文别名 + 计划模式）
+        run: |
+          python -X utf8 -B scripts/cad_assistant.py 能力
+          python -X utf8 -B scripts/cad_assistant.py 诊断 --plan
+
+      - name: 标准件尺寸表
+        run: python -X utf8 -B scripts/stdparts.py --check-table
+
+      - name: 能力清单结构
+        run: |
+          python - <<'PY'
+          import json
+          d = json.load(open('capabilities.json', encoding='utf-8'))
+          caps = d['capabilities']
+          ids = [c['id'] for c in caps]
+          assert len(ids) == len(set(ids)), '能力 id 重复'
+          for c in caps:
+              for key in ('id', 'name', 'status', 'delivery', 'limitation', 'reference'):
+                  assert c.get(key), '%s 缺 %s' % (c['id'], key)
+          print('能力条目 %d 条，字段完整' % len(caps))
+          PY
+
+      - name: MCP 工具注册表与协议握手
+        run: |
+          python -X utf8 -B scripts/mcp_server.py --list-tools
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+          | python -X utf8 -B scripts/mcp_server.py > handshake.json
+          python - <<'PY'
+          import json
+          lines = [json.loads(x) for x in open('handshake.json', encoding='utf-8') if x.strip()]
+          assert len(lines) == 2, '通知不应产生响应'
+          tools = [t['name'] for t in lines[1]['result']['tools']]
+          assert 'sw_stdparts' in tools and 'sw_capabilities' in tools, tools
+          print('握手通过，工具 %d 个' % len(tools))
+          PY

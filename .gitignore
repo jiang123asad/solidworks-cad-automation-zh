@@ -30,6 +30,8 @@ backend.local.json
 /logs/
 *.log
 *.zip
+# 版本备份 zip 是发布内容的一部分（MANIFEST 逐字节校验）
+!backup/*.zip
 *.sldprt
 *.SLDPRT
 *.sldasm

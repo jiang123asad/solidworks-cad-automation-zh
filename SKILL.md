@@ -2,7 +2,7 @@
 name: solidworks-cad-automation
 description: 在 Windows 上通过本机 SolidWorks COM 和必要的 GUI 操作 CAD。用于按 PDF 或图片工程图读尺寸、复建并回读矩形通孔板，零件检查、改型和导出、A3 出图、装配引用与干涉检查、齿轮及外花键样件，以及基础装配与静力参考流程。
 metadata:
-  version: "1.9.7"
+  version: "1.10.0"
 ---
 
 # 中文 SolidWorks 助手
@@ -32,6 +32,7 @@ metadata:
 | 任一本工具生成零件的 A3 三视图 | `part_drawing.py`；第一角三视图 + PDF（v1 无自动标注），零件须能 1:1 放入 A3 |
 | 单实体线弹性静力 | `fea_static.py`；端面约束+端面压力（幅值可写），位移与解析对照；需已注册 SOLIDWORKS Simulation 插件，配方见 [仿真](references/simulation.md) |
 | 矩形板、安装板或垫板的圆形通孔 | `板件` 命令；先读 [通孔板](references/plates.md)，以板左下角为原点填写 XY 和孔径 |
+| 国标标准件（螺栓/螺母/垫圈/平键/圆柱销） | `标准件` 命令或菜单 16；先读 [标准件](references/stdparts.md)。五族各抽一规格已实机核对（包围盒 + 解析体积），尺寸表仍为人工录入、未逐条核对国标，换规格时仍须回读包围盒 |
 | 按 PDF、图片或工程图复建零件 | 先读 [图纸到模型](references/drawing-intake.md)，逐项记录来源、尺寸与缺项；规则矩形圆通孔板用 `图纸建模 --plan` 预检后执行，其他零件按图纸选择专项 API 或 GUI |
 | 本工具生成的规则板件出图 | `板件出图`；选本机空白 A3 第一角模板，输出关联尺寸工程图及 PDF；见 [通孔板工程图](references/plate-drawing.md) |
 | 已有装配的引用、配合错误和干涉 | `装配检查` 只读处理活动配置；见 [装配检查与配合](references/assembly-mates.md) |
@@ -44,6 +45,20 @@ metadata:
 统一入口见 [中文使用指南](中文使用指南.md)，一次处理一个模型。新建与改型明确填写关键尺寸，输出目录必须全新。它使用参数列表启动子进程、记录输入指纹与结果；运行期间不要并行人工编辑。失败或中断先读日志核对 SW，不自动重做写操作，恢复见 [执行与恢复](references/execution-and-recovery.md)。
 
 需要结构化工程图时，可由用户显式配置固定提交的 wzyn 后端，见 [后端接入](references/backend-integration.md)。当前适配已在 SW2026 SP1.1 打通基础三视图/保存重开/PDF；样例尺寸不完整，不能作为生产验收；不自动安装或换后端。工程图可审视结果仍标“需要人工检查”；不能宣称外部项目所有工具均已集成。普通任务不安装依赖，只有明确调用安装环境命令才创建本包 .venv 并联网安装基础包。
+
+## MCP 接入（可选）
+
+`scripts/mcp_server.py` 是 stdio MCP 服务，零第三方依赖，把统一入口的八个核心动作
+（能力/诊断/检查/导出/截图/板件/齿轮/装配检查）加标准件和受控透传包成 10 个工具。
+
+**它不实现任何 CAD 逻辑**，只调用 `cad_assistant.py`，因此排他锁、输入校验、
+`--plan` 预演、任务记录、失败待确认状态全部继承，不存在第二套执行路径。
+
+写操作的工具返回里带 `verification`（输出目录、产物大小、空文件列表、verified）。
+`verified` 为 false 时不要当成功 —— 命令返回 0 但没有产物，和失败是两回事。
+
+宿主启动本文件用的 python 必须能 `import pythoncom`；若宿主用系统 Python 而
+SolidWorks 环境在 `.venv` 里，设 `SW_CAD_PYTHON` 指向那个解释器。
 
 ## 操作与数据约定
 
@@ -101,3 +116,10 @@ with swlib.owned_doc(sw, r"D:\cad\part.SLDPRT") as raw:
 按图建模时，交付尺寸清单、SW 回读和原图对应关系。1.9.0 读一张样图复建了两孔板，复建模型也重新出图，详见 [1.9.0 实机记录](references/live-validation-1.9.0.md)。1.9.3 在 SW2026 SP1.1 上以“附加现有实例”方式重跑全部现有入口（含 STEP 回导、A3 出图与图纸建模正负例），详见 [1.9.3 实机记录](references/live-validation-1.9.3.md)；新增 F10–F14 功能流程与 P02–P12 典型零件仍未实现。
 
 齿轮实机验证范围见 [齿轮样件](references/gears.md)，既有工作流见 [1.4.1 实测](references/live-validation-1.4.1.md)。外部工程图解析以新输出目录中的结构化报告为准，不从混杂控制台日志截取 JSON。
+
+1.10.0 只新增三样：标准件参数化生成、MCP 服务、离线 CI。标准件五族在 SW2026 SP1.1 上各抽一个规格
+做了实机验收（M8×30 螺栓 / M10 螺母 / M8 垫圈 / 8×7×32 平键 / Φ6×30 圆柱销），
+用包围盒与解析体积双重核对全部通过，`capabilities.json` 标为已实测。
+**验收范围是这些具体规格**，不是五族全部规格；换规格仍须回读包围盒。
+验收中修掉三个真机才暴露的问题：Flip 不改变拉伸方向、`IModelDoc2.CreateArc` 在 SW2026
+类型库里只有 4 个参数（要用 `ISketchManager.CreateArc` 的 10 参数版）、`CloseDoc` 用旧标题会静默失败。
