@@ -69,6 +69,18 @@ class TestStdPartsData(unittest.TestCase):
             self.assertLess(row['c'], row['d'] / 2.0,
                             '%s 倒角 %s 不小于半径' % (size, row['c']))
 
+    def test_圆柱销倒角符合国标表(self):
+        """GB/T 119.1-2000 的 c≈：4→0.63、5→0.8、6→1.2、8→1.6、10→2、12→2.5。
+
+        早期版本按 0.15d 手填成 0.6/0.8/1.0/1.2/1.5/1.8，不是国标值；
+        2026-12-04 按标准表与《机械设计手册》表 6-3-5 核对修正。
+        """
+        expect = {'4': 0.63, '5': 0.8, '6': 1.2, '8': 1.6, '10': 2.0, '12': 2.5}
+        sizes = self.doc['families']['pin_cyl']['sizes']
+        for size, c in expect.items():
+            self.assertAlmostEqual(sizes[size]['c'], c, places=3,
+                                   msg='%s 倒角 c 与国标表不符' % size)
+
     def test_数据状态必须显式声明(self):
         """不允许悄悄把未核对的数据当成权威值。"""
         self.assertIn('未逐条核对', self.doc['data_status'])

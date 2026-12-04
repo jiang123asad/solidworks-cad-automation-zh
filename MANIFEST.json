@@ -26,7 +26,7 @@
     "optional_backend": "Separate wzyn checkout 36bc337357723b9763759ff06e4a1afab990b823; independent Python >=3.10 and Git; not bundled"
   },
   "validation": {
-    "offline_tests": 84,
+    "offline_tests": 85,
     "skill_validator": "passed",
     "local_typelib_major": 34,
     "organization": "Chinese CAD launcher with drawing intake, native plate drawing and read-only assembly checks",
@@ -90,8 +90,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 12251,
-      "sha256": "a4dccb689966743f38302931ba87451f7a5473201d7741812b7822abb644bdaf"
+      "bytes": 12655,
+      "sha256": "155bac28a2187519a2bb81dfc6c4d16d6db47529d2ca825ad91c2ee76be89549"
     },
     {
       "path": "SKILL.md",
@@ -130,8 +130,8 @@
     },
     {
       "path": "data/stdparts.json",
-      "bytes": 3768,
-      "sha256": "b5a2019b68a09062b2a257e5477b2908311064153ed9b09822348717715e53d1"
+      "bytes": 3769,
+      "sha256": "c30407047f132024a5060c95ec7c7c148088d1d6b2269243fae1b0627cf355ca"
     },
     {
       "path": "licenses/solidworks-automation-skill-MIT.txt",
@@ -200,8 +200,8 @@
     },
     {
       "path": "references/live-validation-1.10.0.md",
-      "bytes": 5136,
-      "sha256": "95654e5df26a45a3eb8530030f0091419b5b25c5bb19e598fbcdacf03714cd27"
+      "bytes": 8274,
+      "sha256": "af526b1154e0654044de9460a3de8b1bbce628a95420420d9041ff34a46c2da2"
     },
     {
       "path": "references/live-validation-1.4.1.md",
@@ -255,8 +255,8 @@
     },
     {
       "path": "references/stdparts.md",
-      "bytes": 5310,
-      "sha256": "c32b166d845cc8ffa2585dd0572e46281f404ce075bedeae8f79dcf66018e6b3"
+      "bytes": 6059,
+      "sha256": "e34b0e02d722465cb55d4fb4b9db0f30edb5300fba1270fbe1b1eadf94eccb7a"
     },
     {
       "path": "references/threads-mates-drawings-simulation.md",
@@ -480,8 +480,8 @@
     },
     {
       "path": "tests/test_stdparts.py",
-      "bytes": 4144,
-      "sha256": "d2adcb992dc3f1e3acd2ef8b16bb68fd9201ede14e3d2248f3a35f4a2d817598"
+      "bytes": 4801,
+      "sha256": "62c6c77b1c5ff4ea97905e5b981e98e6f24fa6f6976d30ac5aa9d6be5b9c4f3a"
     },
     {
       "path": "tests/test_workflow.py",
@@ -506,7 +506,7 @@
     {
       "path": "文件说明.md",
       "bytes": 23839,
-      "sha256": "1b2aff4f7e44a90cbcb065950b3ae57e45d6c066c2543f71d6451e7babee96b9"
+      "sha256": "6d46e63d895d7f6cd71ef1888b9da8e53d17cbeb7ea2b893c299e8fbfce830b7"
     }
   ],
   "license": "MIT for authorized contributions; see THIRD_PARTY_NOTICES.md for provenance limitations"
