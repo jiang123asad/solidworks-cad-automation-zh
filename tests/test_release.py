@@ -12,7 +12,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-DIRS = ('scripts', 'tests', 'references', 'data', 'agents', 'licenses', 'backup', '.github')
+DIRS = ('scripts', 'tests', 'references', 'data', 'agents', 'examples', 'licenses', 'backup', '.github')
 
 
 def _read(rel):

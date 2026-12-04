@@ -24,6 +24,15 @@ class AssistantTests(unittest.TestCase):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             self.parse('密封锥', 'example.SLDPRT', '--out', 'new', '--end', 'hi')
 
+    def test_stdparts_check_all_plan_needs_no_sw(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)/'check-all'
+            plan = cad.build_plan(self.parse('标准件', '--check-all', '--out', str(out)))
+            self.assertIn('--check-all', plan['command'])
+            self.assertEqual(plan['expected_outputs'], [str(out/'check-all.json')])
+            with self.assertRaises(ValueError):
+                cad.build_plan(self.parse('标准件', '--out', str(Path(folder)/'x')))
+
     def test_plan_keeps_chinese_spaces_and_metacharacters_literal(self):
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder)/'中文 空格 & (轴).SLDPRT'

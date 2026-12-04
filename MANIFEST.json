@@ -1,6 +1,6 @@
 {
   "name": "solidworks-cad-automation",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "generated_at": "2026-12-04",
   "entry": "SKILL.md",
   "install": "INSTALL.md",
@@ -26,7 +26,7 @@
     "optional_backend": "Separate wzyn checkout 36bc337357723b9763759ff06e4a1afab990b823; independent Python >=3.10 and Git; not bundled"
   },
   "validation": {
-    "offline_tests": 85,
+    "offline_tests": 92,
     "skill_validator": "passed",
     "local_typelib_major": 34,
     "organization": "Chinese CAD launcher with drawing intake, native plate drawing and read-only assembly checks",
@@ -55,7 +55,7 @@
     "stdparts": "五族各抽一规格在 SW2026 SP1.1 实机生成，包围盒+解析体积双核对通过",
     "live_validation_1_10_0": "bolt M8x30 / nut M10 / washer M8 / key 8x7x32 / pin 6x30 全部 verified"
   },
-  "file_count": 90,
+  "file_count": 98,
   "file_count_excludes": "MANIFEST.json",
   "files": [
     {
@@ -65,13 +65,18 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "bytes": 2500,
-      "sha256": "ec935afadc0094733a3716e9921fab93c7092d995bb6b17a5b5f4c3ea0c6881a"
+      "bytes": 2693,
+      "sha256": "eb84a51e2c0e6dc8a1c0ca9d58f997032df09bf12e36ccfd5be57f0380f35a1c"
     },
     {
       "path": ".gitignore",
       "bytes": 742,
       "sha256": "e75b836b566642fc37249d6dc5174723f0de114e59dc2344b27f2816d6bf305b"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 2689,
+      "sha256": "de63563d09e9db51c92fa60985fba52791bf796e72cec7de42f5542e5e79e71a"
     },
     {
       "path": "INSTALL.md",
@@ -90,13 +95,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 12655,
-      "sha256": "155bac28a2187519a2bb81dfc6c4d16d6db47529d2ca825ad91c2ee76be89549"
+      "bytes": 13241,
+      "sha256": "91feef221bfc720c685cbc1f8aca451a141a15b2aede62ce5f102405cf8889d0"
     },
     {
       "path": "SKILL.md",
-      "bytes": 13332,
-      "sha256": "22db822b7fabe901addaaf7165f94f25d0c42e917b7a187bbcb81c4ec463fbf0"
+      "bytes": 13552,
+      "sha256": "ce00d1414a6eb91e84320f9b87e7b97e5150c3dffc63e4b7d756118f9a01f28a"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -125,13 +130,28 @@
     },
     {
       "path": "capabilities.json",
-      "bytes": 9081,
-      "sha256": "33ed587c69d6cf4a8d3cee38aa137e438ae1e9612a40cf98da5dedb6655e54be"
+      "bytes": 9996,
+      "sha256": "478057249f91e9cb1f0100ad8fd14874167cd3af3783b9d8d1c023c2e61d5646"
     },
     {
       "path": "data/stdparts.json",
-      "bytes": 3769,
-      "sha256": "c30407047f132024a5060c95ec7c7c148088d1d6b2269243fae1b0627cf355ca"
+      "bytes": 4355,
+      "sha256": "6efbcfd75a2dc66650cb0c18a86b7f55f84a96388758a343c722c1d1c4b4e90a"
+    },
+    {
+      "path": "examples/mcp/claude_desktop_config.example.json",
+      "bytes": 325,
+      "sha256": "8751a6a9f6fe2485a83b85fc32ed8f243f336bbcd81285c8d7325ac824a99975"
+    },
+    {
+      "path": "examples/mcp/cursor_mcp.example.json",
+      "bytes": 348,
+      "sha256": "8b0de3f1a2f56f314853a34d1f9129a97d9271e6267ae668f746f610d752ce3f"
+    },
+    {
+      "path": "examples/mcp/generic_stdio.example.json",
+      "bytes": 325,
+      "sha256": "8751a6a9f6fe2485a83b85fc32ed8f243f336bbcd81285c8d7325ac824a99975"
     },
     {
       "path": "licenses/solidworks-automation-skill-MIT.txt",
@@ -200,8 +220,13 @@
     },
     {
       "path": "references/live-validation-1.10.0.md",
-      "bytes": 8274,
-      "sha256": "af526b1154e0654044de9460a3de8b1bbce628a95420420d9041ff34a46c2da2"
+      "bytes": 8519,
+      "sha256": "6e1c338e17a1a45e6e689c0c104769c9767a6d5c90ab6672e25d8a6615c08fc4"
+    },
+    {
+      "path": "references/live-validation-1.11.0.md",
+      "bytes": 7690,
+      "sha256": "228644f0d822d8b0bc65cb37e534acfd263a4bb9a1520205804f59539637a8b6"
     },
     {
       "path": "references/live-validation-1.4.1.md",
@@ -222,6 +247,11 @@
       "path": "references/live-validation-1.9.3.md",
       "bytes": 18660,
       "sha256": "f8238c3d4816da6dd0ff5904d6359f558a08d6b73ed48abc816274c48443965d"
+    },
+    {
+      "path": "references/mcp-setup.md",
+      "bytes": 2684,
+      "sha256": "146bd2d48e32ad16f54b51825918593560cd3cb2ff72fd58259d4e02d878dd3b"
     },
     {
       "path": "references/plate-drawing.md",
@@ -255,8 +285,8 @@
     },
     {
       "path": "references/stdparts.md",
-      "bytes": 6059,
-      "sha256": "e34b0e02d722465cb55d4fb4b9db0f30edb5300fba1270fbe1b1eadf94eccb7a"
+      "bytes": 6973,
+      "sha256": "bb4ff651b66c9d99b0b3e2eee20c33204927058fbcd66ab68620e42271284373"
     },
     {
       "path": "references/threads-mates-drawings-simulation.md",
@@ -309,6 +339,11 @@
       "sha256": "0e2c2ad88deca21ce4d9dfed387eabcbdb68644292a7245c3a035a856a2a248e"
     },
     {
+      "path": "scripts/build_fastener_joint.py",
+      "bytes": 13263,
+      "sha256": "ddc30976a0b01e2b48c2a188c2a074c3bb3b79bcb2941a13579994bff3d5c91a"
+    },
+    {
       "path": "scripts/build_flange.py",
       "bytes": 15329,
       "sha256": "8ab8e92a2e08351a59462c45da818f0cf1ddba98bd64363afdf9a8eae9b44db9"
@@ -335,8 +370,8 @@
     },
     {
       "path": "scripts/cad_assistant.py",
-      "bytes": 41692,
-      "sha256": "c6559c0159014009fff0c7d4dd32f1715aa0a1484cbe590d099b24ce95d08a1c"
+      "bytes": 42654,
+      "sha256": "9ac19a7c84de53aa88399c54415ea1ede284243b98f2ef78a3b96c4f6ff75a5c"
     },
     {
       "path": "scripts/compare_versions.py",
@@ -395,8 +430,8 @@
     },
     {
       "path": "scripts/mcp_server.py",
-      "bytes": 17554,
-      "sha256": "67d568058a32c914174a2dcdbb8f36ad25b5203ad9f4793ddeb074c967465f2f"
+      "bytes": 18370,
+      "sha256": "79b6d7b394af2c2bb86e4b9ec0cf39a09bf76b0d2ba5e4558a8d446691bbfcbf"
     },
     {
       "path": "scripts/part_drawing.py",
@@ -420,8 +455,8 @@
     },
     {
       "path": "scripts/stdparts.py",
-      "bytes": 24061,
-      "sha256": "09fa10373283bac5a92d4456c8e3c787ed16f97477622f55e036d04ac4d785e2"
+      "bytes": 32202,
+      "sha256": "2a8c05452c3f5a4c572037c12848a37bc610c93e1a031fd6e924b0095ced43c3"
     },
     {
       "path": "scripts/sw_constants.py",
@@ -440,8 +475,8 @@
     },
     {
       "path": "tests/test_assistant.py",
-      "bytes": 12442,
-      "sha256": "a5429002d412ed06ae240f3b096149733ac9d6ffd4469dd0359f55c7715ad334"
+      "bytes": 12967,
+      "sha256": "3a338821a4b2e167b021e197eec047804bb8a672af4843956c6da2d9fff1f31a"
     },
     {
       "path": "tests/test_drawing_intake.py",
@@ -452,6 +487,11 @@
       "path": "tests/test_gears.py",
       "bytes": 6147,
       "sha256": "c44596dc9844f459059fd80b8577141505d017a26f3cc7ed44f01b63f5c2ad28"
+    },
+    {
+      "path": "tests/test_mcp.py",
+      "bytes": 1852,
+      "sha256": "cfcf928c9bace7708e5f3d682cdaa06dc81de9db0373a3655fa41675936ced89"
     },
     {
       "path": "tests/test_offline.py",
@@ -470,8 +510,8 @@
     },
     {
       "path": "tests/test_release.py",
-      "bytes": 3337,
-      "sha256": "75c99690056449361d22fc454e8be56b1aeb35adea4732324d7745d52857feca"
+      "bytes": 3349,
+      "sha256": "58d186b5d120118f915e60259759668fcc4f68ef1fc368dee9cd39bf08b3b582"
     },
     {
       "path": "tests/test_splines.py",
@@ -480,8 +520,8 @@
     },
     {
       "path": "tests/test_stdparts.py",
-      "bytes": 4801,
-      "sha256": "62c6c77b1c5ff4ea97905e5b981e98e6f24fa6f6976d30ac5aa9d6be5b9c4f3a"
+      "bytes": 6641,
+      "sha256": "4595fca4c55e531dbf27a0db1f8d6f777caf49fa829dee9d7dfab80b8601aa66"
     },
     {
       "path": "tests/test_workflow.py",
@@ -490,8 +530,8 @@
     },
     {
       "path": "中文使用指南.md",
-      "bytes": 6794,
-      "sha256": "9413a841dfa2ff48e8b2fc90cc812c639661627124639bc6efe8d1e3dcd6ecf8"
+      "bytes": 7234,
+      "sha256": "e1f6710ea1967e8b1cf084c749c96281416c8a468c0b615d1ff28bb8599b09b3"
     },
     {
       "path": "启动助手.cmd",
@@ -505,8 +545,8 @@
     },
     {
       "path": "文件说明.md",
-      "bytes": 23839,
-      "sha256": "6d46e63d895d7f6cd71ef1888b9da8e53d17cbeb7ea2b893c299e8fbfce830b7"
+      "bytes": 25098,
+      "sha256": "985c563933c614c01c9343f38b79aae9056e7b20f505a2cd61e04422c9e9c732"
     }
   ],
   "license": "MIT for authorized contributions; see THIRD_PARTY_NOTICES.md for provenance limitations"

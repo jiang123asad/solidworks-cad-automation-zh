@@ -25,12 +25,41 @@ class TestStdPartsData(unittest.TestCase):
         self.assertEqual(errs, [], '尺寸表有问题: %s' % errs)
 
     def test_五个族与规格数(self):
-        expect = {'bolt_hex': 6, 'nut_hex': 6, 'washer_flat': 6,
-                  'key_parallel': 8, 'pin_cyl': 6}
+        expect = {'bolt_hex': 8, 'nut_hex': 8, 'washer_flat': 8,
+                  'key_parallel': 12, 'pin_cyl': 8}
         fams = self.doc['families']
         self.assertEqual(set(fams), set(expect))
         for name, n in expect.items():
             self.assertEqual(len(fams[name]['sizes']), n, '%s 规格数不对' % name)
+
+    def test_比值规则真的会被执行(self):
+        """曾经的条件写成 endswith('_over_')，导致所有 X_over_Y 规则静默跳过。"""
+        import copy
+        bad = copy.deepcopy(self.doc)
+        bad['families']['bolt_hex']['sizes']['M8']['e'] = 40.0  # e/s 远超区间
+        errs, _warns = stdparts.check_table(bad)
+        self.assertTrue(any('e/s' in e for e in errs), '比值规则没有生效: %s' % errs)
+
+    def test_默认长度满足几何前提(self):
+        """螺栓长度要大于头高，平键大于键宽，圆柱销大于两倍倒角。"""
+        fams = self.doc['families']
+        for size, row in fams['bolt_hex']['sizes'].items():
+            length = round(row['d'] * fams['bolt_hex']['defaults']['length_factor'])
+            self.assertGreater(length, row['k'], '螺栓 %s 默认长度不足' % size)
+        for size, row in fams['key_parallel']['sizes'].items():
+            length = round(row['b'] * fams['key_parallel']['defaults']['length_factor'])
+            self.assertGreater(length, row['b'], '平键 %s 默认长度不足' % size)
+        for size, row in fams['pin_cyl']['sizes'].items():
+            length = round(row['d'] * fams['pin_cyl']['defaults']['length_factor'])
+            self.assertGreater(length, 2 * row['c'], '圆柱销 %s 默认长度不足' % size)
+
+    def test_端面倒角去除体积与实测一致(self):
+        """SW2026 实测 M8（s=13）单端去除 7.16 mm³；数值积分应在 0.1 内。"""
+        self.assertAlmostEqual(stdparts.chamfer_removal(13), 7.15, delta=0.1)
+        vol, _ = stdparts.expected_volume('bolt_hex', 'M8', 20)
+        self.assertAlmostEqual(vol, 1773.8, delta=0.3)
+        vol, _ = stdparts.expected_volume('nut_hex', 'M8')
+        self.assertAlmostEqual(vol, 639.1, delta=0.3)
 
     def test_六边形包围盒是s乘对角距(self):
         """phase=30° 时 X 向是对边距 s，Y 向是标称对角距 2R = s/cos30。
@@ -75,7 +104,8 @@ class TestStdPartsData(unittest.TestCase):
         早期版本按 0.15d 手填成 0.6/0.8/1.0/1.2/1.5/1.8，不是国标值；
         2026-12-04 按标准表与《机械设计手册》表 6-3-5 核对修正。
         """
-        expect = {'4': 0.63, '5': 0.8, '6': 1.2, '8': 1.6, '10': 2.0, '12': 2.5}
+        expect = {'4': 0.63, '5': 0.8, '6': 1.2, '8': 1.6,
+                  '10': 2.0, '12': 2.5, '16': 3.0, '20': 3.5}
         sizes = self.doc['families']['pin_cyl']['sizes']
         for size, c in expect.items():
             self.assertAlmostEqual(sizes[size]['c'], c, places=3,

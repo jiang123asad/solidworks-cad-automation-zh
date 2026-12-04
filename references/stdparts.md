@@ -19,13 +19,13 @@
 
 | 族 | 依据 | 图元 | 判定 |
 |---|---|---|---|
-| `bolt_hex` 六角头螺栓 | GB/T 5782 近似 | 六边形拉伸 + 圆拉伸（反向 Flip） | 包围盒 = [s, s/cos30, k+l] |
-| `nut_hex` 1 型六角螺母 | GB/T 6170 近似 | 六边形拉伸 + 通孔切除 | 包围盒 = [s, s/cos30, m] |
+| `bolt_hex` 六角头螺栓 | GB/T 5782 近似 | 六边形拉伸 + 头部 30° 锥倒角 + 圆拉伸 | 包围盒 = [s, s/cos30, k+l] |
+| `nut_hex` 1 型六角螺母 | GB/T 6170 近似 | 六边形拉伸 + 两端 30° 锥倒角 + 通孔切除 | 包围盒 = [s, s/cos30, m] |
 | `washer_flat` 平垫圈 A 级 | GB/T 97.1 近似 | 同心双圆一次拉伸 | 包围盒 = [d2, d2, h] |
 | `key_parallel` 普通平键 | GB/T 1096 近似 | A 型：两圆弧 + 两直线；B 型：矩形 | 包围盒 = [L, b, h] |
 | `pin_cyl` 圆柱销 | GB/T 119.1 近似 | 圆柱沿 X 拉伸 + 两端 45° 旋转切除 | 包围盒 = [L, d, d] |
 
-规格：螺栓/螺母/垫圈 M6~M20；平键 6x6 ~ 20x12；圆柱销 Φ4~Φ12。
+规格：螺栓/螺母/垫圈 M6~M30（8 个）；平键 6x6~32x18（12 个）；圆柱销 Φ4~Φ20（8 个）。
 
 ```bash
 python scripts/stdparts.py --list
@@ -37,9 +37,20 @@ python scripts/stdparts.py key_parallel 8x7 --length 32
 python scripts/stdparts.py key_parallel 10x8 --form B        # 双平头
 python scripts/stdparts.py pin_cyl 6 --length 30
 python scripts/stdparts.py pin_cyl 6 --no-chamfer            # 光杆
+python scripts/stdparts.py --check-all --out out/check-all   # 全部规格真机自检
 ```
 
-MCP 侧对应 `sw_stdpart`（`form` / `chamfer` 两个可选参数）。
+`--check-all` 在一个 SW 会话里生成全部 44 件，逐件核对包围盒与解析体积，
+报告写 `out/check-all.json`；统一入口（`标准件 --check-all`）、菜单 17 和
+MCP `sw_stdparts` 的 `check_all=true` 都走同一实现。
+
+端面倒角说明：螺栓头部与螺母两端按「端面圆直径 = 对边距 s，30° 锥面切到外接圆」
+近似（深度 0.134s），体积核对用独立的数值积分；这不是标准原文规定的唯一倒角形状，
+但和常见成品外观一致。装饰螺纹**未实现**：本机 SW2026 SP1.1 运行时对
+`InsertCosmeticThread / 2 / 3` 一律报“找不到成员”，`CreateDefinition(29)` 返回 None，
+证据见 [live-validation-1.11.0.md](live-validation-1.11.0.md)。
+
+MCP 侧对应 `sw_stdparts`（`form` / `no_chamfer` / `check_all` 可选参数）。
 
 ### 两个容易写错的地方
 

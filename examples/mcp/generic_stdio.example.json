@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "solidworks-cad-assistant": {
+      "command": "D:\\python\\python.exe",
+      "args": [
+        "-X",
+        "utf8",
+        "-B",
+        "C:\\path\\to\\solidworks-cad-automation\\scripts\\mcp_server.py"
+      ],
+      "env": {
+        "SW_CAD_PYTHON": "D:\\python\\python.exe"
+      }
+    }
+  }
+}

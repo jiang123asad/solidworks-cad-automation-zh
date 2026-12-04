@@ -241,29 +241,37 @@ def build_plan(args):
         elif action == 'stdparts':
             out = empty_destination(args.out)
             data = read_json(ROOT/'data/stdparts.json')
-            family = (data.get('families') or {}).get(args.family)
-            if family is None:
-                raise ValueError('未知标准件族：%s；可选 %s'
-                                 % (args.family, '、'.join(sorted((data.get('families') or {})))))
-            sizes = family.get('sizes') or {}
-            from stdparts import normalize_size
-            size = normalize_size(args.family, args.size)
-            if size not in sizes:
-                raise ValueError('%s 没有规格 %s；可选 %s'
-                                 % (args.family, args.size, '、'.join(sizes)))
-            name = '%s-%s.SLDPRT' % (args.family, size)
-            geometry = {'family': args.family, 'size': size,
-                        'standard': family.get('standard'), 'dims': sizes[size],
-                        'data_status': data.get('data_status')}
-            command += [str(ROOT/'scripts/stdparts.py'), args.family, size,
-                        '--out', str(out/name), '--form', args.form]
-            if args.length:
-                command += ['--length', str(args.length)]
-            if args.no_chamfer:
-                command += ['--no-chamfer']
-            outputs = [out/name]
-            limit = ('按国标名义尺寸参数化生成的形状近似件；尺寸表为人工录入，'
-                     '未逐条核对现行国标，首次使用请回读包围盒并抽检关键尺寸。')
+            if args.check_all:
+                command += [str(ROOT/'scripts/stdparts.py'), '--check-all', '--out', str(out)]
+                outputs = [out/'check-all.json']
+                limit = ('全部规格逐件真机生成并核对包围盒/解析体积；一个 SW 会话内完成，'
+                         '耗时较长，失败件会在 check-all.json 里列出。')
+            else:
+                if not args.family or not args.size:
+                    raise ValueError('标准件需要 --family 和 --size；或改用 --check-all')
+                family = (data.get('families') or {}).get(args.family)
+                if family is None:
+                    raise ValueError('未知标准件族：%s；可选 %s'
+                                     % (args.family, '、'.join(sorted((data.get('families') or {})))))
+                sizes = family.get('sizes') or {}
+                from stdparts import normalize_size
+                size = normalize_size(args.family, args.size)
+                if size not in sizes:
+                    raise ValueError('%s 没有规格 %s；可选 %s'
+                                     % (args.family, args.size, '、'.join(sizes)))
+                name = '%s-%s.SLDPRT' % (args.family, size)
+                geometry = {'family': args.family, 'size': size,
+                            'standard': family.get('standard'), 'dims': sizes[size],
+                            'data_status': data.get('data_status')}
+                command += [str(ROOT/'scripts/stdparts.py'), args.family, size,
+                            '--out', str(out/name), '--form', args.form]
+                if args.length:
+                    command += ['--length', str(args.length)]
+                if args.no_chamfer:
+                    command += ['--no-chamfer']
+                outputs = [out/name]
+                limit = ('按国标名义尺寸参数化生成的形状近似件；尺寸表为人工录入，'
+                         '未逐条核对现行国标，首次使用请回读包围盒并抽检关键尺寸。')
         else:
             raise ValueError('没有可执行的任务：' + action)
     if outputs:
@@ -546,13 +554,15 @@ def parser():
             p.add_argument('old', help='旧版零件目录')
             p.add_argument('new', help='新版零件目录')
         if name == 'stdparts':
-            p.add_argument('--family', required=True,
+            p.add_argument('--family',
                            choices=('bolt_hex','nut_hex','washer_flat','key_parallel','pin_cyl'),
                            help='螺栓 bolt_hex / 螺母 nut_hex / 垫圈 washer_flat / 平键 key_parallel / 圆柱销 pin_cyl')
-            p.add_argument('--size', required=True, help='螺栓螺母垫圈填 M8；平键填 8x7；圆柱销填 6')
+            p.add_argument('--size', help='螺栓螺母垫圈填 M8；平键填 8x7；圆柱销填 6')
             p.add_argument('--length', type=positive, help='长度 mm；省略则用族默认值（螺栓 2.5d / 键 4b / 销 5d）')
             p.add_argument('--form', choices=('A','B'), default='A', help='平键型式：A 双圆头 / B 双平头')
             p.add_argument('--no-chamfer', action='store_true', help='圆柱销不做端部倒角')
+            p.add_argument('--check-all', action='store_true',
+                           help='全部规格真机自检（逐件生成 + 包围盒/解析体积核对）')
         if name == 'gear':
             add_gear_options(p)
         if name == 'spline':
@@ -580,7 +590,7 @@ def ask_path(prompt):
 
 def menu():
     while True:
-        print('\n中文 SolidWorks 助手\n1 环境检查  2 能力范围  3 检查零件  4 导出 STEP/Parasolid\n5 两端倒角  6 密封锥  7 标准视图 PNG  8 目录对比  9 后端配置检查\n10 齿轮样件  11 花键轴样件  12 通孔板  13 通孔板出图  14 装配检查  15 图纸建模\n16 标准件（螺栓/螺母/垫圈/平键/圆柱销）  0 退出')
+        print('\n中文 SolidWorks 助手\n1 环境检查  2 能力范围  3 检查零件  4 导出 STEP/Parasolid\n5 两端倒角  6 密封锥  7 标准视图 PNG  8 目录对比  9 后端配置检查\n10 齿轮样件  11 花键轴样件  12 通孔板  13 通孔板出图  14 装配检查  15 图纸建模\n16 标准件（螺栓/螺母/垫圈/平键/圆柱销）  17 标准件全规格自检  0 退出')
         selection = input('选择编号：').strip()
         if selection == '0':
             return 0
@@ -655,6 +665,8 @@ def menu():
                         argv += ['--form', 'B']
                 if fam == 'pin_cyl' and input('不做端部倒角？[y/N]：').strip().lower() == 'y':
                     argv.append('--no-chamfer')
+            elif selection == '17':
+                argv = ['stdparts', '--check-all', '--out', ask_path('全检输出文件夹（新建）：')]
             elif selection == '13':
                 argv = ['plate-drawing', ask_path('通孔板 SLDPRT：'),
                         '--plate-report', ask_path('plate-report.json：'),

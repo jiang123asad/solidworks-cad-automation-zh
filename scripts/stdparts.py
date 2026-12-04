@@ -5,17 +5,25 @@
 改规格只改数据文件，不改代码 —— 这样别人补一个 M24 不需要动 Python。
 
 当前五族（都只用已验证的图元：直线 / 圆 / 圆弧 / 拉伸 / 切除 / 旋转切除）：
-    bolt_hex      六角头螺栓（光杆，非真实螺纹）
-    nut_hex       1 型六角螺母
+    bolt_hex      六角头螺栓（头部端面 30° 锥倒角；光杆，非真实螺纹）
+    nut_hex       1 型六角螺母（两端 30° 锥倒角）
     washer_flat   平垫圈 A 级
     key_parallel  普通平键 A 型（双圆头）/ B 型（双平头）
     pin_cyl       圆柱销（两端 45° 倒角，可关）
 
+端面锥倒角：端面直径取对边距 s，锥面 30°，切到外接圆为止（深度 0.134s）；
+体积核对用独立数值积分，不依赖 API 返回值。
+
 刻意没做的：
     - 真实螺纹（扫描切除）：慢且易失败，先用光杆 + 标注代替
-    - 装饰螺纹（InsertCosmeticThread）：不在本包已验证能力清单里
-    - 头部倒角/端面倒角：需要选边，留给后续版本
+    - 装饰螺纹：本机 SW2026 SP1.1 运行时接口全部拒绝（InsertCosmeticThread /
+      InsertCosmeticThread2/3 报“找不到成员”，CreateDefinition(29) 返回 None），
+      不实现、不宣称；证据见 references/live-validation-1.11.0.md
     - 轴承（钢球要圆周阵列，而阵列 API 在本机不可用，得走 GUI）
+
+全规格自检（真机，一条命令）:
+    python stdparts.py --check-all --out out/check-all
+    # 遍历全部规格生成零件，逐件核对包围盒 + 解析体积，写 check-all.json
 
 用法:
     python stdparts.py --list
@@ -43,6 +51,71 @@ DATA = os.path.join(ROOT, 'data', 'stdparts.json')
 
 M = 1000.0          # mm -> m
 COS30 = math.cos(math.radians(30.0))
+TAN30 = math.tan(math.radians(30.0))
+HEX_AREA = 0.8660254037844386   # 正六边形面积系数：A = 0.866 * s^2
+
+
+def chamfer_depth(s):
+    """端面锥倒角深度：从对边距 s 的端面圆扩展到外接圆。"""
+    return (s / (2.0 * COS30) - s / 2.0) / TAN30
+
+
+def chamfer_removal(s, sides=1):
+    """端面 30° 锥倒角去除体积（mm³），数值积分，独立于 SolidWorks。
+
+    端面圆半径 a=s/2，向材料内按 r(z)=a+z*tan30 扩大，直到 r=R=s/(2cos30)。
+    每层去除面积 = 六边形面积 − 六边形∩圆盘面积；圆盘超出对边时按 6 段弓形扣减。
+    """
+    R = s / (2.0 * COS30)
+    a = s / 2.0
+    h = (R - a) / TAN30
+    area_hex = HEX_AREA * s * s
+    n = 200
+    dz = h / n
+    total = 0.0
+    for i in range(n):
+        z = (i + 0.5) * dz
+        r = a + z * TAN30
+        if r <= a:
+            area_int = math.pi * r * r
+        else:
+            area_int = math.pi * r * r - 6.0 * (
+                r * r * math.acos(min(1.0, a / r)) - a * math.sqrt(max(0.0, r * r - a * a)))
+        total += (area_hex - area_int) * dz
+    return total * sides
+
+
+def expected_volume(family, size, length=None):
+    """按几何规则独立计算体积（mm³）。返回 (体积, 实际使用的长度)。
+
+    与 SolidWorks 无关；check-all 用它做第二重核对。
+    """
+    data = load()
+    fam = data['families'][family]
+    row = fam['sizes'][size]
+    if length is None:
+        factor = (fam.get('defaults') or {}).get('length_factor')
+        if factor:
+            key = 'b' if family == 'key_parallel' else 'd'
+            length = round(row[key] * factor)
+    if family == 'bolt_hex':
+        s, k, d = row['s'], row['k'], row['d']
+        v = HEX_AREA * s * s * k + math.pi * (d / 2.0) ** 2 * length - chamfer_removal(s)
+    elif family == 'nut_hex':
+        s, m, d = row['s'], row['m'], row['d']
+        v = HEX_AREA * s * s * m - math.pi * (d / 2.0) ** 2 * m - chamfer_removal(s, sides=2)
+    elif family == 'washer_flat':
+        v = math.pi * ((row['d2'] / 2.0) ** 2 - (row['d1'] / 2.0) ** 2) * row['h']
+    elif family == 'key_parallel':
+        b, h = row['b'], row['h']
+        v = ((length - b) * b + math.pi * (b / 2.0) ** 2) * h
+    elif family == 'pin_cyl':
+        d, c = row['d'], row['c']
+        r = d / 2.0
+        v = math.pi * r * r * length - 2.0 * math.pi * c * c * (r - c / 3.0)
+    else:
+        raise ValueError('未知族：' + family)
+    return round(v, 1), length
 
 
 def load(path=DATA):
@@ -84,7 +157,7 @@ def check_table(doc=None):
                             % (fam_name, size, sort_by, fam_name))
                 continue
             for key, val in rule.items():
-                if not key.endswith('_over_'):
+                if '_over_' not in key:
                     continue
                 if not (isinstance(val, list) and len(val) == 2):
                     errs.append('%s 的校验规则 %s 必须是 [下界, 上界]' % (fam_name, key))
@@ -204,8 +277,38 @@ def _cut(doc, depth_mm):
     return r
 
 
+def _end_chamfer_cut(doc, across_flats, end_z, inward=-1):
+    """端面 30° 锥倒角：端面圆直径 = 对边距，锥面切到外接圆。
+
+    本机实测（SW2026 SP1.1）：上视基准面草图的 Y 轴对应全局 −Z，
+    所以剖面点用 −z 写入。inward 指向材料内部的 z 方向：
+    上端面 −1，下端面 +1（方向反了切除量为 0，特征会直接失败）。
+    """
+    import swlib
+    R = across_flats / (2.0 * COS30)
+    a = across_flats / 2.0
+    h = (R - a) / TAN30
+    pts = [(a, -end_z), (R, -(end_z + inward * h)), (R, -end_z)]
+    sk = _sketch_on(doc, '上视基准面')
+    for i in range(3):
+        x0, y0 = pts[i]
+        x1, y1 = pts[(i + 1) % 3]
+        sk.CreateLine(x0 / M, y0 / M, 0, x1 / M, y1 / M, 0)
+    sk.CreateCenterLine(0, 0, 0, 0, (end_z + h) / M, 0)
+    _close_sketch(sk)
+    s = swlib.last_sketch(doc)
+    doc.ClearSelection2(True)
+    s.Select2(False, 0)
+    ft = doc.FeatureManager.FeatureRevolveCut2(
+        2 * math.pi, False, 0.0, 0, 0, False, True, False, False, False)
+    doc.ClearSelection2(True)
+    doc.ForceRebuild3(False)
+    if ft is None:
+        raise RuntimeError('端面倒角旋转切除失败（s=%.2f z=%.2f）' % (across_flats, end_z))
+
+
 # ---------------------------------------------------------------------------
-# 三族生成器
+# 五族生成器
 # ---------------------------------------------------------------------------
 
 def build_bolt_hex(sw, size, length=None, **opts):
@@ -227,11 +330,12 @@ def build_bolt_hex(sw, size, length=None, **opts):
     raw = swlib.new_part(sw)
     doc = swlib.model(raw)
 
-    # 头：六边形拉伸 k
+    # 头：六边形拉伸 k，端面 30° 锥倒角
     sk = _sketch_on(doc)
     _hexagon(sk, s)
     _close_sketch(sk)
     _extrude(doc, k)
+    _end_chamfer_cut(doc, s, k)
     v_head = swlib.total_volume(raw)
 
     # 杆：在头部顶面（z=k）开草图，再拉伸 l
@@ -281,6 +385,10 @@ def build_nut_hex(sw, size, length=None, **opts):
     _close_sketch(sk)
     _extrude(doc, m)
     v_solid = swlib.total_volume(raw)
+
+    # 两端 30° 锥倒角（先倒角，再钻孔；钻孔后倒角在本机会失败）
+    _end_chamfer_cut(doc, s, 0, inward=+1)
+    _end_chamfer_cut(doc, s, m)
 
     sk = _sketch_on(doc)
     sk.CreateCircleByRadius(0, 0, 0, d / 2.0 / M)
@@ -530,12 +638,22 @@ def make(family, size, length=None, out=None, sw=None, verify_tol=0.6, **opts):
     info['bbox_matches_expected'] = bbox_ok
     info['data_status'] = data.get('data_status')
 
+    exp_vol, length_used = expected_volume(family, size, info.get('length'))
+    info['expected_volume_mm3'] = exp_vol
+    if info.get('total_volume_mm3') is not None:
+        info['volume_deviation_pct'] = round(
+            (info['total_volume_mm3'] - exp_vol) / exp_vol * 100, 3)
+
     saved = None
     if out:
         try:
             p = os.path.abspath(out)
+            if os.path.isdir(p) or not os.path.splitext(p)[1]:
+                p = os.path.join(p, '%s-%s.SLDPRT' % (family, size))
             os.makedirs(os.path.dirname(p) or '.', exist_ok=True)
-            swlib.model(raw).SaveAs(p)
+            doc = swlib.model(raw)
+            if not doc.SaveAs(p):
+                raise RuntimeError('SaveAs 返回 False：' + p)
             saved = p
         except Exception as e:
             info['save_error'] = str(e)
@@ -552,8 +670,14 @@ def make(family, size, length=None, out=None, sw=None, verify_tol=0.6, **opts):
             sw.CloseDoc(swlib.model(opened).GetTitle())
             info['closed'] = True
         else:
-            info['closed'] = False
-            info['close_error'] = '保存后没在 SW 里找到该文档，可能已被关闭'
+            # 兜底：SaveAs 后按当前文档标题再试一次
+            try:
+                sw.CloseDoc(swlib.model(raw).GetTitle())
+                info['closed'] = True
+                info['close_note'] = '按当前标题兜底关闭'
+            except Exception:
+                info['closed'] = False
+                info['close_error'] = '保存后没在 SW 里找到该文档，可能已被关闭'
     except Exception as e:
         info['closed'] = False
         info['close_error'] = str(e)
@@ -562,6 +686,51 @@ def make(family, size, length=None, out=None, sw=None, verify_tol=0.6, **opts):
     return {'ok': ok, 'data': info,
             'verification': {'bbox_expected': exp, 'bbox_actual': bbox,
                              'verified': bool(bbox_ok)}}
+
+
+def check_all(out_root, verify_tol=0.6):
+    """全部规格实机自检：一个 SW 会话内逐件生成，核对包围盒与解析体积。"""
+    import swlib
+    data = load()
+    out_root = os.path.abspath(out_root)
+    if os.path.exists(out_root):
+        raise ValueError('输出目录必须尚不存在：' + out_root)
+    os.makedirs(out_root)
+    sw = swlib.app()
+    results = []
+    for family, fam in (data.get('families') or {}).items():
+        for size in _sorted_sizes(family, fam, data):
+            part_dir = os.path.join(out_root, '%s-%s' % (family, size))
+            part = os.path.join(part_dir, '%s-%s.SLDPRT' % (family, size))
+            res = make(family, size, out=part, sw=sw, verify_tol=verify_tol)
+            info = res.get('data') or {}
+            v_ok = None
+            ev = info.get('expected_volume_mm3')
+            tv = info.get('total_volume_mm3')
+            if ev is not None and tv is not None:
+                tol = max(0.5, abs(ev) * 0.002)
+                v_ok = abs(tv - ev) <= tol
+            item = dict(
+                family=family, size=size, length=info.get('length'),
+                bbox_mm=info.get('bbox_mm'), bbox_expected_mm=info.get('expected_bbox_mm'),
+                bbox_ok=info.get('bbox_matches_expected'),
+                volume_mm3=tv, volume_expected_mm3=ev, volume_ok=v_ok,
+                closed=info.get('closed'), saved=info.get('saved'),
+                ok=bool(res.get('ok')) and info.get('bbox_matches_expected') is True
+                   and v_ok is True and info.get('closed') is True)
+            results.append(item)
+            print('%-12s %-4s len=%-4s bbox=%-5s vol=%s/%s ok=%s' % (
+                family, size, item['length'], item['bbox_ok'], tv, ev, item['ok']), flush=True)
+    failures = [r for r in results if not r['ok']]
+    report = dict(schema=1, unit='mm',
+                  generated_at=__import__('datetime').datetime.now().isoformat(timespec='seconds'),
+                  count=len(results), failures=len(failures),
+                  verify_tol_mm=verify_tol, results=results)
+    path = os.path.join(out_root, 'check-all.json')
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+    print('\n全规格自检：%d 件，失败 %d 件；报告 %s' % (len(results), len(failures), path))
+    return report
 
 
 # ---------------------------------------------------------------------------
@@ -593,12 +762,20 @@ def main():
     ap.add_argument('--length', type=float, default=None, help='长度 mm（螺栓默认 2.5d，键 4b，销 5d）')
     ap.add_argument('--form', default='A', help='平键型式：A 双圆头（默认）/ B 双平头')
     ap.add_argument('--no-chamfer', action='store_true', help='圆柱销不倒角（光杆）')
-    ap.add_argument('--out', default=None, help='另存为 .SLDPRT')
+    ap.add_argument('--out', default=None, help='另存为 .SLDPRT；--check-all 时为输出根目录')
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--check-table', action='store_true')
+    ap.add_argument('--check-all', action='store_true',
+                    help='全部规格真机自检：逐件生成 + 包围盒/解析体积核对')
     args = ap.parse_args()
 
     doc = load()
+
+    if args.check_all:
+        if not args.out:
+            ap.error('--check-all 需要 --out 指定尚不存在的输出根目录')
+        report = check_all(args.out)
+        return 0 if report['failures'] == 0 else 1
 
     if args.check_table:
         errs, warns = check_table(doc)
@@ -612,6 +789,8 @@ def main():
     if args.list or not args.family:
         _print_list(doc)
         return 0
+    if not args.size:
+        ap.error('需要规格，例如 bolt_hex M8；或加 --list / --check-all')
 
     res = make(args.family, args.size, length=args.length, out=args.out,
                form=args.form, chamfer=not args.no_chamfer)

@@ -2,7 +2,7 @@
 name: solidworks-cad-automation
 description: 在 Windows 上通过本机 SolidWorks COM 和必要的 GUI 操作 CAD。用于按 PDF 或图片工程图读尺寸、复建并回读矩形通孔板，零件检查、改型和导出、A3 出图、装配引用与干涉检查、齿轮及外花键样件，以及基础装配与静力参考流程。
 metadata:
-  version: "1.10.0"
+  version: "1.11.0"
 ---
 
 # 中文 SolidWorks 助手
@@ -117,9 +117,12 @@ with swlib.owned_doc(sw, r"D:\cad\part.SLDPRT") as raw:
 
 齿轮实机验证范围见 [齿轮样件](references/gears.md)，既有工作流见 [1.4.1 实测](references/live-validation-1.4.1.md)。外部工程图解析以新输出目录中的结构化报告为准，不从混杂控制台日志截取 JSON。
 
-1.10.0 只新增三样：标准件参数化生成、MCP 服务、离线 CI。标准件五族在 SW2026 SP1.1 上各抽一个规格
-做了实机验收（M8×30 螺栓 / M10 螺母 / M8 垫圈 / 8×7×32 平键 / Φ6×30 圆柱销），
-用包围盒与解析体积双重核对全部通过，`capabilities.json` 标为已实测。
-**验收范围是这些具体规格**，不是五族全部规格；换规格仍须回读包围盒。
+1.10.0 新增三样：标准件参数化生成、MCP 服务、离线 CI。
+1.11.0 把标准件扩到 5 族 44 个规格并全部实机自检（`标准件 --check-all` / 菜单 17），
+螺栓头部与螺母两端加了 30° 锥端面倒角；新增标准件连接副样件（螺栓+垫圈+螺母）。
+装饰螺纹在本机运行时接口被全部拒绝（`InsertCosmeticThread/2/3` 报“找不到成员”，
+`CreateDefinition(29)` 返回 None），**不要声称能加装饰螺纹**。
+已有规格的尺寸仍在人工尺寸表里，换规格仍须回读包围盒；全量结果见
+[1.11.0 实机记录](references/live-validation-1.11.0.md)。
 验收中修掉三个真机才暴露的问题：Flip 不改变拉伸方向、`IModelDoc2.CreateArc` 在 SW2026
 类型库里只有 4 个参数（要用 `ISketchManager.CreateArc` 的 10 参数版）、`CloseDoc` 用旧标题会静默失败。

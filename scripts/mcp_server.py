@@ -30,7 +30,7 @@ ROOT = os.path.dirname(HERE)
 ASSISTANT = os.path.join(HERE, 'cad_assistant.py')
 
 SERVER_NAME = 'solidworks-cad-assistant'
-SERVER_VERSION = '1.10.0'
+SERVER_VERSION = '1.11.0'
 PROTOCOL_FALLBACK = '2024-11-05'
 
 # 允许 sw_run 透传的动作。menu 是交互菜单、setup 会联网装依赖，都不放进来。
@@ -93,6 +93,9 @@ def _collect(out_dir):
 
 def _dispatch(argv, out_dir=None, timeout=1800, expect_outputs=True):
     """执行 + 生成验证块。统一入口返回非零时如实报错，不吞。"""
+    plan_only = '--plan' in [str(a) for a in argv]
+    if plan_only:
+        expect_outputs = False
     code, stdout, stderr = _run(argv, timeout=timeout)
     if code is None:
         return fail('RUN_FAILED', '统一入口没有跑完',
@@ -218,6 +221,15 @@ def t_assembly_check(args):
 
 def t_stdparts(args):
     out = args['out']
+    if args.get('check_all'):
+        argv = ['stdparts', '--check-all', '--out', out]
+        if args.get('plan'):
+            argv.append('--plan')
+        return _dispatch(argv, out_dir=out)
+    if not args.get('family') or not args.get('size'):
+        return fail('MISSING_ARG', '需要 family + size，或 check_all=true',
+                    cause='check_all 模式不需要 family/size',
+                    fix='例：{"out":"D:/o","family":"bolt_hex","size":"M8"} 或 {"out":"D:/o","check_all":true}')
     argv = ['stdparts', '--family', args['family'], '--size', args['size'], '--out', out]
     if args.get('length') is not None:
         argv += ['--length', args['length']]
@@ -310,10 +322,12 @@ TOOLS = [
       'out': ('string', '尚不存在的输出文件夹', True),
       'plan': ('boolean', '只显示计划', False)}, t_assembly_check),
     ('sw_stdparts', '按国标参数化生成标准件：bolt_hex 螺栓 / nut_hex 螺母 / '
-                    'washer_flat 平垫圈 / key_parallel 平键 / pin_cyl 圆柱销。',
-     {'family': ('string', 'bolt_hex | nut_hex | washer_flat | key_parallel | pin_cyl', True),
-      'size': ('string', '螺栓螺母垫圈 M6~M20；平键 8x7 这类；圆柱销 4/5/6/8/10/12', True),
+                    'washer_flat 平垫圈 / key_parallel 平键 / pin_cyl 圆柱销。'
+                    'check_all=true 时全规格真机自检（耗时较长，报告在 out/check-all.json）。',
+     {'family': ('string', 'bolt_hex | nut_hex | washer_flat | key_parallel | pin_cyl', False),
+      'size': ('string', '螺栓螺母垫圈 M6~M30；平键 6x6~32x18；圆柱销 4~20', False),
       'out': ('string', '尚不存在的输出文件夹', True),
+      'check_all': ('boolean', '全部规格逐件生成并核对包围盒/解析体积', False),
       'length': ('number', '长度 mm，省略用族默认（螺栓 2.5d / 键 4b / 销 5d）', False),
       'form': ('string', '平键型式 A 双圆头（默认）/ B 双平头', False),
       'no_chamfer': ('boolean', '圆柱销不倒角', False),

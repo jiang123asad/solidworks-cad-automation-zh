@@ -1,4 +1,4 @@
-# 中文 SolidWorks 自动建模与出图 · 1.10.0
+# 中文 SolidWorks 自动建模与出图 · 1.11.0
 
 [![offline-ci](https://github.com/jiang123asad/solidworks-cad-automation-zh/actions/workflows/ci.yml/badge.svg)](https://github.com/jiang123asad/solidworks-cad-automation-zh/actions/workflows/ci.yml)
 
@@ -51,8 +51,9 @@ python -X utf8 -B scripts/cad_assistant.py 导出 "D:\cad\轴.SLDPRT" --out "D:\
 | 装配 BOM 出图 | `assembly_drawing.py` 等轴测视图+BOM 表+PDF | 表头已插入；行填充受 IBomTable 运行时接口阻塞，需目检/后续修复 |
 | 现有装配检查 | [引用、配合错误与静态干涉](references/assembly-mates.md)，菜单 14 | 只检查活动配置，不创建配合或验证机构行程 |
 | 按图纸建模 | [读图、建模、回读](references/drawing-intake.md)，菜单 15 | 需先复核清单；自动建模限矩形圆通孔板 |
-| 国标标准件 | [螺栓/螺母/垫圈/平键/圆柱销](references/stdparts.md)，菜单 16 或 `标准件` 命令 | 尺寸表人工录入、未逐条核对国标；五族各抽一规格已实机核对包围盒与解析体积 |
-| MCP 服务 | `scripts/mcp_server.py`，10 个工具，零第三方依赖 | 只转发统一入口的动作，不另开执行路径；宿主 python 需能 import pythoncom |
+| 国标标准件 | [螺栓/螺母/垫圈/平键/圆柱销](references/stdparts.md)，菜单 16 或 `标准件` 命令；菜单 17 / `--check-all` 全量自检 | 5 族 44 规格实机自检通过；螺栓/螺母有 30° 锥端面倒角；尺寸表人工录入、未逐条核对纸质国标；装饰螺纹本机接口被拒，未实现 |
+| 标准件连接副 | `build_fastener_joint.py`（螺栓+垫圈+螺母，M8 样件） | 同轴配合、干涉 0、重开核对；轴向由插入坐标给定，未含螺纹啮合与 BOM 出图 |
+| MCP 服务 | `scripts/mcp_server.py`，10 个工具，零第三方依赖；[接入示例](references/mcp-setup.md) | 只转发统一入口的动作，不另开执行路径；宿主 python 需能 import pythoncom |
 | 螺纹、配合、爆炸、图纸标注与仿真 | [专项实测索引](references/threads-mates-drawings-simulation.md) | 未统一封装为通用命令；部分项目仍有验收缺口 |
 | 扩展工程图后端 | 固定提交的本机 CLI 适配器 | 自行安装与配置；基础三视图、保存重开与 PDF 已联调，完整尺寸仍需人工验收 |
 
@@ -68,26 +69,30 @@ python -X utf8 -B scripts/cad_assistant.py 导出 "D:\cad\轴.SLDPRT" --out "D:\
 
 ## 验证范围
 
-**1.10.0 的标准件已在 SW2026 SP1.1 实机验收。** 五族共 **32 个规格全部实机生成**，
-用「包围盒 + 解析体积」双重核对，全部通过（体积最大偏差 0.015%，只是显示取整）：
+**1.11.0 的标准件已在 SW2026 SP1.1 实机验收。** 五族共 **44 个规格全部实机生成**，
+用「包围盒 + 解析体积」双重核对，全部通过（体积最大偏差 0.015%，只是显示取整）。
+新增的螺栓头部 / 螺母两端 30° 锥倒角也在全量自检里逐件核对；
+装饰螺纹在本机运行时接口被全部拒绝，**不实现、不宣称**（证据见
+[1.11.0 实机记录](references/live-validation-1.11.0.md)）。
 
-下表为初始抽检的五个规格，全量 32 规格结果见 [1.10.0 实机验收](references/live-validation-1.10.0.md)。
+下表为 1.11.0 抽检的五个规格（体积含端面倒角），全量 44 规格结果见
+[1.11.0 实机记录](references/live-validation-1.11.0.md)。
 
 | 族 | 规格 | 包围盒实测 | 体积实测 / 解析 |
 |---|---|---|---|
-| 六角头螺栓 | M8×30 | 13 × 15.01 × 35.3 | 2283.7 / 2283.7 |
-| 六角螺母 | M10 | 16 × 18.48 × 8.4 | 1202.6 / 1202.6 |
+| 六角头螺栓 | M8×30 | 13 × 15.01 × 35.3 | 2276.5 / 2276.5 |
+| 六角螺母 | M10 | 16 × 18.48 × 8.4 | 1175.9 / 1175.9 |
 | 平垫圈 | M8 | 16 × 16 × 1.6 | 233.0 / 233.0 |
 | 普通平键 A 型 | 8×7×32 | 32 × 8 × 7 | 1695.9 / 1695.9 |
 | 圆柱销（带倒角） | Φ6×30 | 30 × 6 × 6 | 824.7 / 824.7 |
 
-圆柱销倒角 c 在发布前按 GB/T 119.1 表修正（Φ6 由 1.0 改为 1.2），体积随之变化；
-五族全部 32 个规格的实机核对结果见 [1.10.0 实机验收](references/live-validation-1.10.0.md)。
+圆柱销倒角 c 已按 GB/T 119.1 表核对（Φ6 为 1.2）；螺栓/螺母端面倒角与
+44 规格全量核对见 [1.11.0 实机记录](references/live-validation-1.11.0.md)。
 
-验收过程中修掉三个真机才暴露的问题：`FeatureExtrusion2` 的 Flip 参数不改变方向、
+1.10.0 验收过程中修掉三个真机才暴露的问题：`FeatureExtrusion2` 的 Flip 参数不改变方向、
 `IModelDoc2.CreateArc` 在 SW2026 类型库里只有 4 个参数、`CloseDoc` 用旧标题会静默失败。
 详见 [1.10.0 实机验收](references/live-validation-1.10.0.md)。
-其余功能沿用各版本所列的实测范围。离线部分 `python tests/run_offline.py` 通过 85 项。
+其余功能沿用各版本所列的实测范围。离线部分 `python tests/run_offline.py` 通过 92 项。
 
 1.9.7 装配 BOM 升级为**关联式明细表**：`InsertBomTable2` 须用 `BomType=PartsOnly(1)`（TopLevelOnly 只出表头），数据行自动跟随模型；表注记用“强转 ITableAnnotation + RowCount 属性”读回（GetTypeInfo 本机失效）。齿轮/铰链**旋转驱动**在本机已判定不可行并给出证据链（角度配合尺寸可写不驱动、EditMate 后重建触发文档断开、铰链创建被拒），`gear_travel.py` 仅保留安全探测路径。
 

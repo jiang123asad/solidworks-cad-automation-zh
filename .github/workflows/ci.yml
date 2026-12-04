@@ -31,6 +31,8 @@ jobs:
         run: |
           python -X utf8 -B scripts/cad_assistant.py 能力
           python -X utf8 -B scripts/cad_assistant.py 诊断 --plan
+          python -X utf8 -B scripts/cad_assistant.py 标准件 --check-all --out ci-check-all --plan
+          python -X utf8 -B scripts/build_fastener_joint.py --size M8 --out ci-joint --plan
 
       - name: 标准件尺寸表
         run: python -X utf8 -B scripts/stdparts.py --check-table
